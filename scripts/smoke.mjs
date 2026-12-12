@@ -80,10 +80,14 @@ check(
 );
 check(
   "every tool links the UI",
-  tools.every((t) => t._meta?.ui?.resourceUri === "ui://airwallex/app.html"),
+  tools.every(
+    (t) =>
+      /^ui:\/\/airwallex\/app-[0-9a-z]+\.html$/.test(t._meta?.ui?.resourceUri ?? "") &&
+      t._meta.ui.resourceUri === tools[0]._meta.ui.resourceUri,
+  ),
 );
 
-const resource = await rpc("resources/read", { uri: "ui://airwallex/app.html" });
+const resource = await rpc("resources/read", { uri: tools[0]._meta.ui.resourceUri });
 const html = resource.contents?.[0];
 check(
   "UI resource is an MCP App HTML page",

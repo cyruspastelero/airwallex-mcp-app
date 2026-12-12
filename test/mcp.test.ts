@@ -1,13 +1,16 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { describe, expect, it } from "vitest";
 import { AirwallexClient } from "../src/server/airwallex";
-import { UI_URI } from "../src/server/kit";
+import { widgetUri } from "../src/server/kit";
 import { createServer } from "../src/server/mcp";
 
 /** Talk to the real MCP handler in-process; no Airwallex call is made for listing. */
+const HTML = "<!doctype html><title>t</title>";
+const UI_URI = widgetUri(HTML);
+
 async function rpc(method: string, params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   const airwallex = new AirwallexClient({ clientId: "test", apiKey: "test" });
-  const handler = createMcpHandler(() => createServer({ airwallex }, "<!doctype html><title>t</title>"));
+  const handler = createMcpHandler(() => createServer({ airwallex }, HTML));
   const res = await handler.fetch(
     new Request("http://localhost/mcp", {
       method: "POST",
@@ -47,6 +50,12 @@ describe("MCP server", () => {
   it("links_every_tool_to_the_widget_resource", async () => {
     const { tools } = (await rpc("tools/list")) as { tools: ToolInfo[] };
     for (const tool of tools) expect(tool._meta?.ui?.resourceUri, tool.name).toBe(UI_URI);
+  });
+
+  it("gives_each_widget_build_its_own_uri_so_hosts_cannot_serve_a_stale_copy", () => {
+    expect(widgetUri("<p>a</p>")).not.toBe(widgetUri("<p>b</p>"));
+    expect(widgetUri("<p>a</p>")).toBe(widgetUri("<p>a</p>"));
+    expect(widgetUri("<p>a</p>")).toMatch(/^ui:\/\/airwallex\/app-[0-9a-z]+\.html$/);
   });
 
   it("serves_the_widget_html_with_clipboard_permission", async () => {

@@ -123,7 +123,7 @@ test/                    unit tests + an in-process MCP test
 
 - **One Worker, one widget bundle.** Vite builds every view into a single HTML file
   (fonts inlined, no external requests). The Worker serves it as the
-  `ui://airwallex/app.html` resource, and each tool result names the view to draw.
+  `ui://airwallex/app-<hash>.html` resource (the hash changes with every build, so hosts that cache widgets pick up new ones), and each tool result names the view to draw.
 - **Stateless MCP** over Streamable HTTP, using `createMcpHandler` from the MCP
   TypeScript SDK.
 - **Safety model:** see [SECURITY.md](SECURITY.md). In short: sandbox host

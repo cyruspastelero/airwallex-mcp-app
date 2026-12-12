@@ -1,7 +1,7 @@
 import { RESOURCE_MIME_TYPE, registerAppResource } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { features } from "../features/server";
-import { type ToolContext, UI_URI } from "./kit";
+import { bindWidget, type ToolContext, widgetUri } from "./kit";
 
 export const SERVER_NAME = "airwallex-sandbox-apps";
 export const SERVER_VERSION = "1.0.0";
@@ -12,16 +12,18 @@ const widgetMeta = { ui: { permissions: { clipboardWrite: {} } } };
 /** One MCP server: every feature's tools plus the single widget resource they render in. */
 export function createServer(ctx: ToolContext, appHtml: string): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
+  const uri = widgetUri(appHtml);
+  bindWidget(server, uri);
 
   for (const feature of features) feature.register(server, ctx);
 
   registerAppResource(
     server,
     "Airwallex sandbox widgets",
-    UI_URI,
+    uri,
     { mimeType: RESOURCE_MIME_TYPE, _meta: widgetMeta },
     async () => ({
-      contents: [{ uri: UI_URI, mimeType: RESOURCE_MIME_TYPE, text: appHtml, _meta: widgetMeta }],
+      contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: appHtml, _meta: widgetMeta }],
     }),
   );
 

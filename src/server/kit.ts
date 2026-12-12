@@ -13,8 +13,29 @@ import { WIDGET_DATA_KEY } from "../shared/protocol";
 import type { AirwallexClient } from "./airwallex";
 import { log } from "./log";
 
-/** The one HTML resource that holds every widget. */
-export const UI_URI = "ui://airwallex/app.html";
+/**
+ * The URI of the one HTML resource that holds every widget, named after a hash of that HTML.
+ * ChatGPT caches the widget by URI, even across "Refresh tools" and new chats, so a new
+ * build must get a new URI or people keep seeing the old one.
+ */
+export function widgetUri(html: string): string {
+  let hash = 0x811c9dc5; // FNV-1a: tiny, synchronous, plenty for a cache key
+  for (let i = 0; i < html.length; i++) hash = Math.imul(hash ^ html.charCodeAt(i), 0x01000193);
+  return `ui://airwallex/app-${(hash >>> 0).toString(36)}.html`;
+}
+
+/** Which widget URI each server's tools link to. Set once, before any tool is added. */
+const serverUris = new WeakMap<McpServer, string>();
+
+export function bindWidget(server: McpServer, uri: string): void {
+  serverUris.set(server, uri);
+}
+
+function uriFor(server: McpServer): string {
+  const uri = serverUris.get(server);
+  if (!uri) throw new Error("Registering a tool: call bindWidget(server, uri) before adding tools");
+  return uri;
+}
 
 /** What a feature's handlers get. */
 export interface ToolContext {
@@ -88,7 +109,7 @@ export function widgetTool<S extends Schema>(server: McpServer, spec: ToolSpec<S
       description: spec.description,
       inputSchema: spec.input,
       annotations: { readOnlyHint: true },
-      _meta: { ui: { resourceUri: UI_URI } },
+      _meta: { ui: { resourceUri: uriFor(server) } },
     },
     handler(spec),
   );
@@ -102,7 +123,7 @@ export function actionTool<S extends Schema>(server: McpServer, spec: ToolSpec<S
     {
       description: spec.description,
       inputSchema: spec.input,
-      _meta: { ui: { resourceUri: UI_URI, visibility: ["app"] } },
+      _meta: { ui: { resourceUri: uriFor(server), visibility: ["app"] } },
     },
     handler(spec),
   );
