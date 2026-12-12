@@ -46,7 +46,7 @@ account, and an [Airwallex sandbox](https://www.airwallex.com/docs/developer-too
 account with an API key.
 
 ```bash
-git clone <this repo> && cd airwallex-mcp-app
+git clone https://github.com/cyruspastelero/airwallex-mcp-app && cd airwallex-mcp-app
 npm install
 cp .dev.vars.example .dev.vars    # paste your sandbox client ID and API key
 npm run secret                    # prints a random value: paste it as MCP_PATH_SECRET
