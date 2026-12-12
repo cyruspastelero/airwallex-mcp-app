@@ -1,78 +1,145 @@
-# Airwallex MCP Apps PoC (sandbox)
+# Airwallex MCP Apps
 
-A remote MCP server whose tools open interactive widgets right inside Claude
-and ChatGPT, backed by the Airwallex **sandbox** API. It runs on Cloudflare
-Workers.
+Interactive Airwallex widgets that open right inside Claude and ChatGPT.
+They're built on [MCP Apps](https://github.com/modelcontextprotocol/ext-apps)
+and run on Cloudflare Workers against the Airwallex **sandbox**.
+
+You ask in plain words ("pay this invoice", "convert 1,000 USD to EUR"). The
+assistant opens a widget with what it understood already filled in, and you
+check it and click. The model can open widgets, but only your click moves money.
+
+<p align="center"><img src="docs/images/invoice-guard.png" width="560" alt="Invoice Guard widget flagging that an invoice's IBAN differs from the saved recipient"></p>
+
+## What's inside
 
 | Ask the assistant | Widget |
 |---|---|
-| "Show my Airwallex balances" | Balance cards per currency, with refresh |
-| "Convert 1,000 USD to EUR" | Live 15-minute quote, then Convert |
-| "Make a payment link for $120" | Form, then the link, Copy, Open and a QR code |
-| "Pay the US supplier 25 USD" | Beneficiary picker, review screen, then Send |
+| *Paste an invoice:* "pay this" | **Invoice Guard.** Checks the invoice's bank details against the saved recipient. If they changed (a classic invoice-fraud pattern), it blocks payment until you hold it or pay the account on file. |
+| "Convert 1,000 USD to EUR" | **FX.** Live rate held for 15 minutes, with a countdown, then one click to convert. |
+| "Make a payment link for $120" | **Payment link.** Creates the link, with Copy, Open and a QR code. |
+| "Pay the US supplier 25 USD" | **Payout.** Pick the recipient, review, send. |
+| "Show my balances" | **Balances.** Every currency with money in it. |
 
-## How it stays safe
+<p align="center">
+  <img src="docs/images/fx.png" width="400" alt="FX widget with a held rate and a Convert button">
+  <img src="docs/images/balances.png" width="400" alt="Balances widget listing currencies with flags">
+</p>
 
-- **Sandbox only.** The API host is a constant (`api.sandbox.airwallex.com`) in
-  `src/server/airwallex.ts`. There is no setting that points it at production.
-- **Writes need a click, in hosts that support MCP Apps.** The four tools the
-  model sees only open a widget, with any details from the chat filled in.
-  Quotes, conversions, links and transfers are app-only tools
-  (`_meta.ui.visibility: ["app"]`), which a compliant host (Claude, ChatGPT)
-  hides from the model. The **host** enforces that, not this server: a
-  client that ignores the extension, or anyone holding the URL, can call the
-  write tools directly. The path secret, sandbox-only host and the 10,000
-  transfer cap are what limit that today.
-- **No double sends.** Each conversion and transfer carries a `request_id`
-  made once per form, so a second click replays the same request.
-- **Inputs are checked on the server** with zod: 3-letter currency codes,
-  positive amounts with at most 2 decimals, and transfers capped at 10,000.
-- **Keys stay server-side.** Only small DTOs reach the widget and the model,
-  never raw API responses.
+### Why MCP Apps
 
-## Run locally
+A chat on its own can read a messy invoice but shouldn't be trusted to move money.
+A web form can move money safely but can't read your chat. These widgets do both:
+
+- **The chat fills the widget.** The model passes what it read (supplier, amount,
+  IBAN) as tool input. Invoice Guard even fills in field by field while the model
+  is still writing.
+- **Writes are app-only tools.** The model never sees them, and they run only
+  when the widget calls them from a button.
+- **The widget reports back.** It quietly tells the model what happened, so the
+  next reply is current. Invoice Guard's **Hold and ask supplier** posts a message
+  into the chat to draft a verification email.
+
+## Run your own
+
+You need Node 22+, a free [Cloudflare](https://dash.cloudflare.com/sign-up)
+account, and an [Airwallex sandbox](https://www.airwallex.com/docs/developer-tools/sandbox-environment-overview)
+account with an API key.
 
 ```bash
+git clone <this repo> && cd airwallex-mcp-app
 npm install
-cp .dev.vars.example .dev.vars   # fill in sandbox keys + a random MCP_PATH_SECRET (16+ chars)
-npm run dev                      # builds the widget, then wrangler dev on :8787
-node scripts/smoke.mjs http://localhost:8787 <MCP_PATH_SECRET>
+cp .dev.vars.example .dev.vars    # paste your sandbox client ID and API key
+npm run secret                    # prints a random value: paste it as MCP_PATH_SECRET
+npm run seed                      # adds the demo supplier that the sample invoices use
+npm run dev                       # http://localhost:8787
+npm run smoke -- http://localhost:8787 <MCP_PATH_SECRET>
 ```
 
-To click through the widgets locally, use the MCP Apps reference host:
-clone `modelcontextprotocol/ext-apps`, build `examples/basic-host`, and start
-it with `SERVERS='["http://localhost:8787/mcp/<secret>"]'`.
-
-## Deploy
+### Deploy
 
 ```bash
+npx wrangler login
 npx wrangler secret put AIRWALLEX_CLIENT_ID
 npx wrangler secret put AIRWALLEX_API_KEY
-npx wrangler secret put MCP_PATH_SECRET
-npm run deploy                   # always this, not bare `wrangler deploy`
+npx wrangler secret put MCP_PATH_SECRET      # use a new value, not your local one
+npm run deploy
 ```
 
-Connector URL: `https://<worker>.workers.dev/mcp/<MCP_PATH_SECRET>`
+Your connector URL is `https://airwallex-mcp-app.<your-subdomain>.workers.dev/mcp/<MCP_PATH_SECRET>`.
+Treat it like a password.
+
+### Connect
 
 - **Claude:** Settings → Connectors → Add custom connector → paste the URL.
-- **ChatGPT:** Settings → Apps & Connectors → Advanced → Developer mode on,
-  then Create → paste the URL, with authentication set to none.
+- **ChatGPT:** Settings → Apps & Connectors → Advanced → turn on Developer mode,
+  then Create, paste the URL, and set authentication to none.
 
-## Layout
+Then try it: paste [`demo/invoice-changed-bank.txt`](demo/invoice-changed-bank.txt)
+into the chat and say "pay this".
+
+After you deploy a change, hosts may keep showing the old widget. Refresh the
+connector or start a new chat.
+
+## Add your own widget
+
+```bash
+npm run new:feature -- global-accounts
+```
+
+This creates `src/features/global-accounts/` with a working widget, a tool the
+model calls to open it, and a button-only tool for the widget, and registers both.
+[docs/adding-a-widget.md](docs/adding-a-widget.md) walks through the rest.
+
+## How it's built
 
 ```
-src/server/index.ts      Worker: path gate, local-only CORS, MCP handler
-src/server/tools.ts      9 tools + the ui:// resource
-src/server/airwallex.ts  sandbox client, token cache
-src/server/schemas.ts    zod inputs, DTO types
-src/server/mappers.ts    raw API → DTO
-src/ui/                  the widget (vanilla TS, built to one HTML file)
-scripts/smoke.mjs        read-only check against any URL
+src/
+  features/              one folder per widget
+    <name>/types.ts        view id, payload and DTO types (shared, no imports)
+    <name>/schema.ts       zod inputs
+    <name>/server.ts       tools + response mapping
+    <name>/view.ts         the widget
+    server.ts, views.ts    the two registries
+  server/                Worker: access gate, MCP server, Airwallex client, tool kit
+  ui/                    widget shell: router, host bridge, DOM helpers, styles
+  shared/                code both sides use
+scripts/                 smoke test, demo seed, feature scaffold
+test/                    unit tests + an in-process MCP test
 ```
+
+- **One Worker, one widget bundle.** Vite builds every view into a single HTML file
+  (fonts inlined, no external requests). The Worker serves it as the
+  `ui://airwallex/app.html` resource, and each tool result names the view to draw.
+- **Stateless MCP** over Streamable HTTP, using `createMcpHandler` from the MCP
+  TypeScript SDK.
+- **Safety model:** see [SECURITY.md](SECURITY.md). In short: sandbox host
+  hardcoded, writes app-only, zod on every input, idempotent writes, a 10,000 cap
+  per transfer, and full account numbers kept on the server.
+
+## Scripts
+
+| Command | Does |
+|---|---|
+| `npm run dev` | build the widget, run the Worker locally on :8787 |
+| `npm run check` | format check, lint, typecheck, tests, widget build (what CI runs) |
+| `npm run format` | fix formatting and import order |
+| `npm run deploy` | build and deploy to Cloudflare |
+| `npm run smoke -- <url> <secret>` | read-only check of a running server |
+| `npm run seed` | create the demo supplier in your sandbox |
+| `npm run new:feature -- <name>` | scaffold a widget |
+| `npm run secret` | print a random path secret |
 
 ## Limits
 
-This is a PoC. Everyone with the URL shares one sandbox account, the path
-secret is the only gate, and write tools rely on the host to keep them away
-from the model. Phase 2 adds Airwallex OAuth, so each person acts on their own
-account.
+- **Sandbox only, on purpose.** Running against a live account safely needs
+  per-user Airwallex OAuth instead of one shared API key behind a URL secret.
+- **The path secret is the only gate.** Everyone with the URL shares one sandbox
+  account.
+- **The host enforces tool visibility.** A client that ignores MCP Apps can call
+  the write tools directly. The sandbox host, validation and transfer cap still
+  apply.
+
+## License
+
+[MIT](LICENSE). This is an independent project. It isn't made by or affiliated
+with Airwallex, Anthropic, OpenAI or Cloudflare.
