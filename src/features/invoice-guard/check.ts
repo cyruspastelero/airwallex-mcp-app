@@ -23,7 +23,23 @@ export interface RecipientRecord {
 }
 
 const LEGAL_SUFFIXES = new Set([
-  "gmbh", "ag", "ltd", "limited", "inc", "llc", "plc", "pte", "pty", "co", "corp", "corporation", "sa", "sarl", "bv", "srl", "kg",
+  "gmbh",
+  "ag",
+  "ltd",
+  "limited",
+  "inc",
+  "llc",
+  "plc",
+  "pte",
+  "pty",
+  "co",
+  "corp",
+  "corporation",
+  "sa",
+  "sarl",
+  "bv",
+  "srl",
+  "kg",
 ]);
 
 function nameTokens(name: string): string[] {
@@ -73,18 +89,39 @@ export function checkInvoice(invoice: InvoiceDetails, recipients: RecipientRecor
 
   // Every identifier on the invoice must agree with the record; one difference is a mismatch.
   // exact: the same kind of identifier compared in full. partial: an IBAN's tail against an account number.
-  const checks: { same: boolean; exact: boolean; compared: NonNullable<CheckResult["compared"]>; onFile: string }[] = [];
-  if (invoiceIban && fileIban) checks.push({ same: invoiceIban === fileIban, exact: true, compared: "IBAN", onFile: fileIban });
+  const checks: {
+    same: boolean;
+    exact: boolean;
+    compared: NonNullable<CheckResult["compared"]>;
+    onFile: string;
+  }[] = [];
+  if (invoiceIban && fileIban)
+    checks.push({ same: invoiceIban === fileIban, exact: true, compared: "IBAN", onFile: fileIban });
   if (invoiceAccount && fileAccount)
-    checks.push({ same: invoiceAccount === fileAccount, exact: true, compared: "Account number", onFile: fileAccount });
+    checks.push({
+      same: invoiceAccount === fileAccount,
+      exact: true,
+      compared: "Account number",
+      onFile: fileAccount,
+    });
   if (invoiceIban && !fileIban && fileAccount)
-    checks.push({ same: invoiceIban.endsWith(fileAccount), exact: false, compared: "Account number", onFile: fileAccount });
+    checks.push({
+      same: invoiceIban.endsWith(fileAccount),
+      exact: false,
+      compared: "Account number",
+      onFile: fileAccount,
+    });
   if (invoiceAccount && !fileAccount && fileIban)
-    checks.push({ same: fileIban.endsWith(invoiceAccount), exact: false, compared: "IBAN", onFile: fileIban });
+    checks.push({
+      same: fileIban.endsWith(invoiceAccount),
+      exact: false,
+      compared: "IBAN",
+      onFile: fileIban,
+    });
 
-  if (checks.length === 0) return { status: "unverifiable", recipient };
   const failed = checks.find((c) => !c.same);
-  const shown = failed ?? checks.find((c) => c.exact) ?? checks[0]!;
+  const shown = failed ?? checks.find((c) => c.exact) ?? checks[0];
+  if (!shown) return { status: "unverifiable", recipient };
   const status: CheckStatus = failed ? "mismatch" : checks.some((c) => c.exact) ? "match" : "unverifiable";
   return {
     status,

@@ -1,8 +1,27 @@
-import type { View } from "../../ui/view";
-import { type BeneficiaryDto, MAX_TRANSFER_AMOUNT, PAYOUT_VIEW, type PayoutPayload, type PayoutPrefill, TRANSFER_REASONS, type TransferDto } from "./types";
 import { statusLabel } from "../../shared/format";
 import { callTool, errorMessage, tellModel } from "../../ui/bridge";
-import { busy, currencySelect, errorBox, field, h, money, moneyField, mount, outcome, title } from "../../ui/dom";
+import {
+  busy,
+  currencySelect,
+  errorBox,
+  field,
+  h,
+  money,
+  moneyField,
+  mount,
+  outcome,
+  title,
+} from "../../ui/dom";
+import type { View } from "../../ui/view";
+import {
+  type BeneficiaryDto,
+  MAX_TRANSFER_AMOUNT,
+  PAYOUT_VIEW,
+  type PayoutPayload,
+  type PayoutPrefill,
+  TRANSFER_REASONS,
+  type TransferDto,
+} from "./types";
 
 interface TransferArgs {
   [key: string]: unknown;
@@ -24,14 +43,11 @@ function steps(current: Step): HTMLElement {
   return h(
     "ol",
     { class: "steps", "aria-label": "Progress" },
-    ...STEPS.map((s, i) => h("li", { class: i < at ? "done" : undefined, "aria-current": i === at ? "step" : undefined }, s)),
+    ...STEPS.map((s, i) =>
+      h("li", { class: i < at ? "done" : undefined, "aria-current": i === at ? "step" : undefined }, s),
+    ),
   );
 }
-
-const reasonLabel = (r: string): string => {
-  const words = r.replaceAll("_", " ");
-  return words[0]!.toUpperCase() + words.slice(1);
-};
 
 const methodLabel = (m: string): string => (m === "SWIFT" ? "SWIFT (international)" : "Local bank transfer");
 
@@ -44,14 +60,23 @@ export async function renderTransfer(root: HTMLElement, prefill: PayoutPrefill =
     mount(root, title("Send money"), errorBox(errorMessage(error)));
     return;
   }
-  if (beneficiaries.length === 0) {
-    mount(root, title("Send money"), h("p", { class: "hint" }, "No saved recipients in this sandbox account. Add one in the Airwallex sandbox web app, then ask again."));
+  if (!beneficiaries[0]) {
+    mount(
+      root,
+      title("Send money"),
+      h(
+        "p",
+        { class: "hint" },
+        "No saved recipients in this sandbox account. Add one in the Airwallex sandbox web app, then ask again.",
+      ),
+    );
     return;
   }
+  const [first] = beneficiaries;
   const wanted = prefill.beneficiary_name?.toLowerCase();
   const match = wanted ? beneficiaries.find((b) => b.name.toLowerCase().includes(wanted)) : undefined;
   renderDetails(root, beneficiaries, {
-    beneficiary_id: match?.id ?? beneficiaries[0]!.id,
+    beneficiary_id: match?.id ?? first.id,
     transfer_amount: prefill.transfer_amount ?? 0,
     transfer_currency: prefill.transfer_currency ?? match?.currency ?? "USD",
     source_currency: "USD",
@@ -67,7 +92,11 @@ function renderDetails(root: HTMLElement, beneficiaries: BeneficiaryDto[], draft
     "select",
     { name: "beneficiary_id", required: true },
     ...beneficiaries.map((b) =>
-      h("option", { value: b.id, selected: b.id === draft.beneficiary_id }, `${b.name} (${b.currency || "?"}, ${b.country || "?"})`),
+      h(
+        "option",
+        { value: b.id, selected: b.id === draft.beneficiary_id },
+        `${b.name} (${b.currency || "?"}, ${b.country || "?"})`,
+      ),
     ),
   );
   const form = h(
@@ -77,16 +106,55 @@ function renderDetails(root: HTMLElement, beneficiaries: BeneficiaryDto[], draft
     h(
       "div",
       { class: "pair" },
-      moneyField({ label: "They receive", amountName: "transfer_amount", currencyName: "transfer_currency", amount: draft.transfer_amount || undefined, currency: draft.transfer_currency, max: MAX_TRANSFER_AMOUNT }),
-      h("label", {}, "Pay from your", currencySelect("source_currency", draft.source_currency, "Pay from balance")),
+      moneyField({
+        label: "They receive",
+        amountName: "transfer_amount",
+        currencyName: "transfer_currency",
+        amount: draft.transfer_amount || undefined,
+        currency: draft.transfer_currency,
+        max: MAX_TRANSFER_AMOUNT,
+      }),
+      h(
+        "label",
+        {},
+        "Pay from your",
+        currencySelect("source_currency", draft.source_currency, "Pay from balance"),
+      ),
     ),
     h(
       "div",
       { class: "pair" },
-      h("label", {}, "Reference they'll see", h("input", { name: "reference", required: true, maxlength: 140, value: draft.reference, placeholder: "Invoice 1042" })),
-      h("label", {}, "Reason", h("select", { name: "reason" }, ...TRANSFER_REASONS.map((r) => h("option", { value: r, selected: r === draft.reason }, reasonLabel(r))))),
+      h(
+        "label",
+        {},
+        "Reference they'll see",
+        h("input", {
+          name: "reference",
+          required: true,
+          maxlength: 140,
+          value: draft.reference,
+          placeholder: "Invoice 1042",
+        }),
+      ),
+      h(
+        "label",
+        {},
+        "Reason",
+        h(
+          "select",
+          { name: "reason" },
+          ...TRANSFER_REASONS.map((r) =>
+            h("option", { value: r, selected: r === draft.reason }, statusLabel(r)),
+          ),
+        ),
+      ),
     ),
-    h("div", { class: "actions" }, h("button", { type: "submit", class: "btn" }, "Review"), h("span", { class: "hint" }, "Nothing is sent until you confirm.")),
+    h(
+      "div",
+      { class: "actions" },
+      h("button", { type: "submit", class: "btn" }, "Review"),
+      h("span", { class: "hint" }, "Nothing is sent until you confirm."),
+    ),
   );
 
   form.addEventListener("submit", (event) => {
@@ -110,7 +178,10 @@ function renderDetails(root: HTMLElement, beneficiaries: BeneficiaryDto[], draft
 }
 
 function receipt(b: BeneficiaryDto, args: TransferArgs): HTMLElement {
-  const line = (term: string, value: string): HTMLElement[] => [h("dt", {}, term), h("dd", { class: "num" }, value)];
+  const line = (term: string, value: string): HTMLElement[] => [
+    h("dt", {}, term),
+    h("dd", { class: "num" }, value),
+  ];
   return h(
     "dl",
     { class: "ledger", style: "display:grid;grid-template-columns:auto 1fr;gap:0" },
@@ -120,17 +191,24 @@ function receipt(b: BeneficiaryDto, args: TransferArgs): HTMLElement {
       line("Paid from", `${args.source_currency} balance`),
       line("Method", methodLabel(args.transfer_method)),
       line("Reference", args.reference),
-      line("Reason", reasonLabel(args.reason)),
-    ].flat().map((el) => {
-      el.setAttribute("style", "padding:10px 0;border-bottom:1px solid var(--rule);margin:0");
-      return el;
-    }),
+      line("Reason", statusLabel(args.reason)),
+    ]
+      .flat()
+      .map((el) => {
+        el.setAttribute("style", "padding:10px 0;border-bottom:1px solid var(--rule);margin:0");
+        return el;
+      }),
   );
 }
 
-function renderReview(root: HTMLElement, beneficiaries: BeneficiaryDto[], b: BeneficiaryDto, args: TransferArgs): void {
+function renderReview(
+  root: HTMLElement,
+  beneficiaries: BeneficiaryDto[],
+  b: BeneficiaryDto,
+  args: TransferArgs,
+): void {
   const amount = money(args.transfer_amount, args.transfer_currency);
-  const send = h("button", { type: "button", class: "btn stop" }, `Send ${amount}`);
+  const send = h("button", { type: "button", class: "btn" }, `Send ${amount}`);
   const back = h("button", { type: "button", class: "btn quiet" }, "Edit");
   const problem = h("div", {});
   back.addEventListener("click", () => renderDetails(root, beneficiaries, args));
@@ -147,9 +225,14 @@ function renderReview(root: HTMLElement, beneficiaries: BeneficiaryDto[], b: Ben
         title("Send money"),
         steps("Sent"),
         receipt(b, args),
-        outcome(`${statusLabel(transfer.status)}: ${amount} to ${b.name}`, `You pay ${paid}. Reference ${transfer.short_reference_id}`),
+        outcome(
+          `${statusLabel(transfer.status)}: ${amount} to ${b.name}`,
+          `You pay ${paid}. Reference ${transfer.short_reference_id}`,
+        ),
       );
-      tellModel(`The user sent ${amount} to ${b.name} in the Airwallex sandbox (paid ${paid}). Status ${transfer.status}, reference ${transfer.short_reference_id}.`);
+      tellModel(
+        `The user sent ${amount} to ${b.name} in the Airwallex sandbox (paid ${paid}). Status ${transfer.status}, reference ${transfer.short_reference_id}.`,
+      );
     } catch (error: unknown) {
       busy(send, null);
       back.disabled = false;
@@ -157,7 +240,14 @@ function renderReview(root: HTMLElement, beneficiaries: BeneficiaryDto[], b: Ben
     }
   });
 
-  mount(root, title("Send money"), steps("Review"), receipt(b, args), h("div", { class: "actions" }, send, back), problem);
+  mount(
+    root,
+    title("Send money"),
+    steps("Review"),
+    receipt(b, args),
+    h("div", { class: "actions" }, send, back),
+    problem,
+  );
 }
 
 export const payoutView: View<PayoutPayload> = {

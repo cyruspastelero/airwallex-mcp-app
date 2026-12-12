@@ -11,7 +11,10 @@ export const ShowTransferInput = z.object({
 
 export const TransferInput = z.object({
   beneficiary_id: z.string().min(1),
-  transfer_amount: Amount.max(MAX_TRANSFER_AMOUNT, `This server's limit is ${MAX_TRANSFER_AMOUNT} per transfer`),
+  transfer_amount: Amount.max(
+    MAX_TRANSFER_AMOUNT,
+    `This server's limit is ${MAX_TRANSFER_AMOUNT} per transfer`,
+  ),
   transfer_currency: Currency,
   source_currency: Currency,
   transfer_method: z.enum(["LOCAL", "SWIFT"]),

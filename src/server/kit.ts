@@ -9,8 +9,8 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer, StandardSchemaWithJSON, ToolCallback } from "@modelcontextprotocol/server";
 import type { z } from "zod";
-import type { AirwallexClient } from "./airwallex";
 import { WIDGET_DATA_KEY } from "../shared/protocol";
+import type { AirwallexClient } from "./airwallex";
 import { log } from "./log";
 
 /** The one HTML resource that holds every widget. */
@@ -79,10 +79,7 @@ function handler<S extends Schema>(spec: ToolSpec<S>): ToolCallback<S> {
 }
 
 /** A tool the model calls to open a widget. It must not change anything. */
-export function widgetTool<S extends Schema>(
-  server: McpServer,
-  spec: ToolSpec<S> & { title: string },
-): void {
+export function widgetTool<S extends Schema>(server: McpServer, spec: ToolSpec<S> & { title: string }): void {
   registerAppTool(
     server,
     spec.name,

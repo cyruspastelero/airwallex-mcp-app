@@ -42,7 +42,8 @@ function corsHeaders(request: Request): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": request.headers.get("Access-Control-Request-Headers") ?? "Content-Type, Accept",
+    "Access-Control-Allow-Headers":
+      request.headers.get("Access-Control-Request-Headers") ?? "Content-Type, Accept",
     "Access-Control-Expose-Headers": "mcp-session-id, mcp-protocol-version",
     Vary: "Origin",
   };

@@ -16,7 +16,7 @@ const byId = new Map<string, View<unknown>>(views.map((v) => [v.id, v as View<un
 /** The view that streams input for the tool this widget was opened by, if any. */
 function streamingView(): View<unknown> | undefined {
   const tool = app.getHostContext()?.toolInfo?.tool.name;
-  return tool ? views.find((v) => v.input?.tool === tool) as View<unknown> | undefined : undefined;
+  return tool ? (views.find((v) => v.input?.tool === tool) as View<unknown> | undefined) : undefined;
 }
 
 // Handlers go on before connect() so the first notification isn't missed.
@@ -31,7 +31,11 @@ app.ontoolinput = ({ arguments: args }) => {
 app.ontoolresult = (result) => {
   if (result.isError) {
     const text = result.content?.find((c) => c.type === "text");
-    mount(root, title("Something went wrong"), errorBox(text && "text" in text ? String(text.text) : "The tool failed"));
+    mount(
+      root,
+      title("Something went wrong"),
+      errorBox(text && "text" in text ? String(text.text) : "The tool failed"),
+    );
     return;
   }
   const widgetData = (result._meta as Record<string, unknown> | undefined)?.[WIDGET_DATA_KEY];

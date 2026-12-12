@@ -19,7 +19,11 @@ describe("reading Airwallex responses", () => {
   });
 
   it("falls_back_to_the_newer_transfer_amount_fields", () => {
-    const transfer = toTransfer({ amount_beneficiary_receives: 25, amount_payer_pays: 25.4, status: "SCHEDULED" });
+    const transfer = toTransfer({
+      amount_beneficiary_receives: 25,
+      amount_payer_pays: 25.4,
+      status: "SCHEDULED",
+    });
     expect(transfer.transfer_amount).toBe(25);
     expect(transfer.source_amount).toBe(25.4);
   });

@@ -1,18 +1,37 @@
 {
   "name": "airwallex-mcp-app",
   "version": "1.0.0",
-  "description": "MCP Apps PoC: Airwallex sandbox widgets in Claude and ChatGPT",
-  "scripts": {
-    "build:ui": "vite build",
-    "dev": "npm run build:ui && wrangler dev --port 8787",
-    "deploy": "npm run build:ui && wrangler deploy",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.ui.json",
-    "test": "vitest run",
-    "smoke": "node scripts/smoke.mjs"
-  },
+  "private": true,
+  "description": "Interactive Airwallex sandbox widgets for Claude and ChatGPT, built on MCP Apps and Cloudflare Workers",
+  "keywords": [
+    "mcp",
+    "mcp-apps",
+    "model-context-protocol",
+    "airwallex",
+    "cloudflare-workers",
+    "chatgpt",
+    "claude"
+  ],
+  "license": "MIT",
   "author": "Cyrus David Pastelero",
-  "license": "UNLICENSED",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build && wrangler dev --port 8787",
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.ui.json",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "check": "biome check . && npm run typecheck && vitest run && vite build",
+    "smoke": "node scripts/smoke.mjs",
+    "seed": "node scripts/seed-demo.mjs",
+    "new:feature": "node scripts/new-feature.mjs",
+    "secret": "node -e \"console.log(crypto.randomBytes(24).toString('hex'))\""
+  },
   "dependencies": {
     "@modelcontextprotocol/core": "^2.5.0",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
@@ -21,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@cloudflare/workers-types": "^5.20261210.1",
     "@fontsource-variable/figtree": "^5.3.1",
     "typescript": "^7.0.2",
@@ -28,6 +48,5 @@
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
-  },
-  "private": true
+  }
 }

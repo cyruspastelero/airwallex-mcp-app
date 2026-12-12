@@ -1,14 +1,17 @@
 /** Saved recipients ("beneficiaries"), shared by the payout and invoice-guard features. */
-import type { BeneficiaryDto } from "../features/payout/types";
+
 import type { RecipientRecord } from "../features/invoice-guard/check";
+import type { BeneficiaryDto } from "../features/payout/types";
 import type { AirwallexClient } from "./airwallex";
-import { items, obj, str, type Raw } from "./read";
+import { items, obj, type Raw, str } from "./read";
 
 function displayName(item: Raw): string {
   const b = obj(item.beneficiary);
   const bank = obj(b.bank_details);
   const person = [str(b.first_name), str(b.last_name)].filter(Boolean).join(" ");
-  return str(item.nickname) || str(b.company_name) || person || str(bank.account_name) || "Unnamed beneficiary";
+  return (
+    str(item.nickname) || str(b.company_name) || person || str(bank.account_name) || "Unnamed beneficiary"
+  );
 }
 
 /** Full records, bank identifiers included. Server-side only: never send these to the widget. */

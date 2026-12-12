@@ -53,7 +53,9 @@ export const fx: Feature = {
       description: "Get a 15-minute guaranteed FX quote.",
       input: QuoteInput,
       async run(args) {
-        const quote = toQuote(await airwallex.post("/api/v1/fx/quotes/create", { ...args, validity: "MIN_15" }));
+        const quote = toQuote(
+          await airwallex.post("/api/v1/fx/quotes/create", { ...args, validity: "MIN_15" }),
+        );
         return result(`Quote ${quote.quote_id}`, { quote });
       },
     });

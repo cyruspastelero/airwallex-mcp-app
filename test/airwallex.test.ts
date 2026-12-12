@@ -73,14 +73,12 @@ describe("AirwallexClient", () => {
       vi
         .fn()
         .mockResolvedValueOnce(loginResponse())
-        .mockResolvedValueOnce(
-          jsonResponse(400, { code: "invalid_argument", message: "amount too small" }),
-        ),
+        .mockResolvedValueOnce(jsonResponse(400, { code: "invalid_argument", message: "amount too small" })),
     );
 
-    await expect(
-      new AirwallexClient(credentials).post("/api/v1/fx/conversions/create", {}),
-    ).rejects.toThrow("POST /api/v1/fx/conversions/create failed (400): amount too small");
+    await expect(new AirwallexClient(credentials).post("/api/v1/fx/conversions/create", {})).rejects.toThrow(
+      "POST /api/v1/fx/conversions/create failed (400): amount too small",
+    );
   });
 
   it("does_not_echo_the_body_when_login_fails", async () => {

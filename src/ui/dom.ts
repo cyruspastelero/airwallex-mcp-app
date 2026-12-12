@@ -77,7 +77,12 @@ export function title(text: string, ...aside: Child[]): HTMLElement {
     "header",
     { class: "title" },
     h("h1", {}, text),
-    h("div", { class: "aside" }, ...aside, h("span", { class: "env", title: "Calls go to the Airwallex sandbox only" }, "Sandbox")),
+    h(
+      "div",
+      { class: "aside" },
+      ...aside,
+      h("span", { class: "env", title: "Calls go to the Airwallex sandbox only" }, "Sandbox"),
+    ),
   );
 }
 
@@ -101,7 +106,12 @@ export function field(form: HTMLFormElement, name: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function currencySelect(name: string, selected: string, label: string, className = ""): HTMLSelectElement {
+export function currencySelect(
+  name: string,
+  selected: string,
+  label: string,
+  className = "",
+): HTMLSelectElement {
   const options = CURRENCIES.includes(selected) ? CURRENCIES : [selected, ...CURRENCIES];
   return h(
     "select",

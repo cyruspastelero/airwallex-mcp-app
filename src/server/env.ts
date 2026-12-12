@@ -2,9 +2,15 @@
 import { z } from "zod";
 
 const EnvSchema = z.object({
-  AIRWALLEX_CLIENT_ID: z.string({ error: "AIRWALLEX_CLIENT_ID is not set" }).min(1, "AIRWALLEX_CLIENT_ID is not set"),
-  AIRWALLEX_API_KEY: z.string({ error: "AIRWALLEX_API_KEY is not set" }).min(1, "AIRWALLEX_API_KEY is not set"),
-  MCP_PATH_SECRET: z.string({ error: "MCP_PATH_SECRET is not set" }).min(16, "MCP_PATH_SECRET must be at least 16 characters"),
+  AIRWALLEX_CLIENT_ID: z
+    .string({ error: "AIRWALLEX_CLIENT_ID is not set" })
+    .min(1, "AIRWALLEX_CLIENT_ID is not set"),
+  AIRWALLEX_API_KEY: z
+    .string({ error: "AIRWALLEX_API_KEY is not set" })
+    .min(1, "AIRWALLEX_API_KEY is not set"),
+  MCP_PATH_SECRET: z
+    .string({ error: "MCP_PATH_SECRET is not set" })
+    .min(16, "MCP_PATH_SECRET must be at least 16 characters"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

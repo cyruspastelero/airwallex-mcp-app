@@ -1,8 +1,13 @@
 import qrcode from "qrcode-generator";
-import type { View } from "../../ui/view";
-import { PAYMENT_LINK_VIEW, type PaymentLinkDto, type PaymentLinkPayload, type PaymentLinkPrefill } from "./types";
 import { app, callTool, errorMessage, tellModel } from "../../ui/bridge";
 import { busy, errorBox, field, h, money, moneyField, mount, title } from "../../ui/dom";
+import type { View } from "../../ui/view";
+import {
+  PAYMENT_LINK_VIEW,
+  type PaymentLinkDto,
+  type PaymentLinkPayload,
+  type PaymentLinkPrefill,
+} from "./types";
 
 function usage(): HTMLElement {
   const option = (value: string, text: string, checked: boolean): HTMLElement =>
@@ -26,11 +31,28 @@ export function renderPaymentLink(root: HTMLElement, prefill: PaymentLinkPrefill
       "label",
       {},
       "What it's for",
-      h("input", { name: "title", required: true, maxlength: 100, value: prefill.title ?? "", placeholder: "Invoice 1042" }),
+      h("input", {
+        name: "title",
+        required: true,
+        maxlength: 100,
+        value: prefill.title ?? "",
+        placeholder: "Invoice 1042",
+      }),
     ),
-    moneyField({ label: "Amount", amountName: "amount", currencyName: "currency", amount: prefill.amount, currency: prefill.currency ?? "USD" }),
+    moneyField({
+      label: "Amount",
+      amountName: "amount",
+      currencyName: "currency",
+      amount: prefill.amount,
+      currency: prefill.currency ?? "USD",
+    }),
     usage(),
-    h("div", { class: "actions" }, create, h("span", { class: "hint" }, "Your customer pays on an Airwallex checkout page.")),
+    h(
+      "div",
+      { class: "actions" },
+      create,
+      h("span", { class: "hint" }, "Your customer pays on an Airwallex checkout page."),
+    ),
     problem,
   );
 
@@ -46,7 +68,9 @@ export function renderPaymentLink(root: HTMLElement, prefill: PaymentLinkPrefill
         reusable: field(form, "usage") === "reusable",
       });
       renderShare(root, link);
-      tellModel(`The user created an Airwallex sandbox payment link "${link.title}" for ${money(link.amount, link.currency)}: ${link.url}`);
+      tellModel(
+        `The user created an Airwallex sandbox payment link "${link.title}" for ${money(link.amount, link.currency)}: ${link.url}`,
+      );
     } catch (error: unknown) {
       busy(create, null);
       problem.replaceChildren(errorBox(errorMessage(error)));
@@ -84,7 +108,13 @@ function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
   const open = h("button", { type: "button", class: "btn quiet" }, "Open checkout");
   const note = h("p", { class: "hint", role: "status" });
 
-  const url = h("input", { class: "url", type: "text", readonly: true, value: link.url, "aria-label": "Payment link" });
+  const url = h("input", {
+    class: "url",
+    type: "text",
+    readonly: true,
+    value: link.url,
+    "aria-label": "Payment link",
+  });
   url.addEventListener("focus", () => url.select());
 
   copy.addEventListener("click", async () => {
@@ -114,9 +144,17 @@ function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
       h(
         "div",
         { class: "fields" },
-        h("p", { class: "num", style: "font-size:30px;font-weight:700;letter-spacing:-0.01em" }, money(link.amount, link.currency)),
+        h(
+          "p",
+          { class: "num", style: "font-size:30px;font-weight:700;letter-spacing:-0.01em" },
+          money(link.amount, link.currency),
+        ),
         url,
-        h("p", { class: "hint" }, link.reusable ? "Reusable. Anyone with the link can pay." : "Can be paid once."),
+        h(
+          "p",
+          { class: "hint" },
+          link.reusable ? "Reusable. Anyone with the link can pay." : "Can be paid once.",
+        ),
       ),
       qrImage(link.url),
     ),

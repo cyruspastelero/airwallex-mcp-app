@@ -37,7 +37,9 @@ export async function callTool<T>(name: string, args: Record<string, unknown>): 
  */
 export function tellModel(text: string): void {
   app.updateModelContext({ content: [{ type: "text", text }] }).catch((error: unknown) => {
-    console.error(JSON.stringify({ level: "warn", operation: "updateModelContext", message: errorMessage(error) }));
+    console.error(
+      JSON.stringify({ level: "warn", operation: "updateModelContext", message: errorMessage(error) }),
+    );
   });
 }
 

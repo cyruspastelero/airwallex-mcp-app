@@ -16,7 +16,9 @@ async function rpc(method: string, params: Record<string, unknown> = {}): Promis
     }),
   );
   const text = await res.text();
-  const json = text.startsWith("{") ? text : (text.split("\n").find((l) => l.startsWith("data: ")) ?? "").slice(6);
+  const json = text.startsWith("{")
+    ? text
+    : (text.split("\n").find((l) => l.startsWith("data: ")) ?? "").slice(6);
   return JSON.parse(json).result as Record<string, unknown>;
 }
 

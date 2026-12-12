@@ -1,7 +1,7 @@
-import type { View } from "../../ui/view";
-import { BALANCES_VIEW, type BalanceDto, type BalancesPayload } from "./types";
 import { callTool, errorMessage } from "../../ui/bridge";
 import { busy, currencyName, errorBox, figure, flag, h, mount, timeNow, title } from "../../ui/dom";
+import type { View } from "../../ui/view";
+import { BALANCES_VIEW, type BalanceDto, type BalancesPayload } from "./types";
 
 function row(b: BalanceDto): HTMLElement {
   return h(
@@ -41,7 +41,11 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
 
   const body =
     held.length === 0
-      ? h("p", { class: "hint" }, "No money in this account yet. Add funds in the Airwallex sandbox, then refresh.")
+      ? h(
+          "p",
+          { class: "hint" },
+          "No money in this account yet. Add funds in the Airwallex sandbox, then refresh.",
+        )
       : h("ul", { class: "ledger", "aria-label": "Available balance per currency" }, ...held.map(row));
 
   mount(
@@ -49,7 +53,11 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
     title("Available balances", updated, refresh),
     body,
     empty > 0
-      ? h("p", { class: "foot" }, `${empty} other ${empty === 1 ? "currency has" : "currencies have"} no balance.`)
+      ? h(
+          "p",
+          { class: "foot" },
+          `${empty} other ${empty === 1 ? "currency has" : "currencies have"} no balance.`,
+        )
       : null,
     problem,
   );

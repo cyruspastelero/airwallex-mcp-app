@@ -1,8 +1,8 @@
-import type { View } from "../../ui/view";
-import { type ConversionDto, FX_VIEW, type FxPayload, type FxPrefill, type QuoteDto } from "./types";
 import { rateLabel, statusLabel } from "../../shared/format";
 import { callTool, errorMessage, tellModel } from "../../ui/bridge";
 import { busy, currencySelect, errorBox, field, figure, h, money, mount, outcome, title } from "../../ui/dom";
+import type { View } from "../../ui/view";
+import { type ConversionDto, FX_VIEW, type FxPayload, type FxPrefill, type QuoteDto } from "./types";
 
 const HOLD_MS = 15 * 60_000;
 
@@ -13,14 +13,34 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const sellAmount = h("input", {
-    class: "big num", name: "sell_amount", type: "number", inputmode: "decimal",
-    min: "1", step: "0.01", required: true, value: prefill.sell_amount ?? 1000,
+    class: "big num",
+    name: "sell_amount",
+    type: "number",
+    inputmode: "decimal",
+    min: "1",
+    step: "0.01",
+    required: true,
+    value: prefill.sell_amount ?? 1000,
     "aria-label": "Amount to sell",
   });
-  const sellCurrency = currencySelect("sell_currency", prefill.sell_currency ?? "USD", "Currency to sell", "code");
-  const buyCurrency = currencySelect("buy_currency", prefill.buy_currency ?? "EUR", "Currency to get", "code");
+  const sellCurrency = currencySelect(
+    "sell_currency",
+    prefill.sell_currency ?? "USD",
+    "Currency to sell",
+    "code",
+  );
+  const buyCurrency = currencySelect(
+    "buy_currency",
+    prefill.buy_currency ?? "EUR",
+    "Currency to get",
+    "code",
+  );
   const buyAmount = h("output", { class: "big num pending", "aria-live": "polite" }, "—");
-  const swap = h("button", { type: "button", class: "swap", "aria-label": "Swap currencies", title: "Swap" }, "⇅");
+  const swap = h(
+    "button",
+    { type: "button", class: "swap", "aria-label": "Swap currencies", title: "Swap" },
+    "⇅",
+  );
   const rate = h("span", {}, "Get a rate to see what you'll receive");
   const clock = h("span", { class: "num" });
   const meta = h("p", { class: "meta" }, rate, clock);
@@ -74,7 +94,8 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
       }
       const left = Math.max(0, ends - Date.now());
       const s = Math.round(left / 1000);
-      clock.textContent = left > 0 ? `Rate held ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "Rate expired";
+      clock.textContent =
+        left > 0 ? `Rate held ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "Rate expired";
       meta.classList.toggle("expiring", left < 60_000);
       bar.style.transform = `scaleX(${left / HOLD_MS})`;
       if (left === 0) {
@@ -134,8 +155,15 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
       action.parentElement?.remove();
       const sold = money(conversion.sell_amount, conversion.sell_currency);
       const got = money(conversion.buy_amount, conversion.buy_currency);
-      after.replaceChildren(outcome(`${statusLabel(conversion.status)}: ${sold} to ${got}`, `Reference ${conversion.short_reference_id}`));
-      tellModel(`The user converted ${sold} to ${got} in the Airwallex sandbox. Status ${conversion.status}, reference ${conversion.short_reference_id}.`);
+      after.replaceChildren(
+        outcome(
+          `${statusLabel(conversion.status)}: ${sold} to ${got}`,
+          `Reference ${conversion.short_reference_id}`,
+        ),
+      );
+      tellModel(
+        `The user converted ${sold} to ${got} in the Airwallex sandbox. Status ${conversion.status}, reference ${conversion.short_reference_id}.`,
+      );
     } catch (error: unknown) {
       busy(action, null);
       after.replaceChildren(errorBox(errorMessage(error)));

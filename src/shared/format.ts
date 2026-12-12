@@ -12,8 +12,8 @@ export function rateLabel(sell: number, sellCurrency: string, buy: number, buyCu
   return `1 ${sellCurrency} = ${(buy / sell).toFixed(4)} ${buyCurrency}`;
 }
 
-/** "SETTLED" → "Settled", "IN_REVIEW" → "In review". */
-export function statusLabel(status: string): string {
-  const words = status.toLowerCase().replaceAll("_", " ").trim();
-  return words ? words[0]!.toUpperCase() + words.slice(1) : "";
+/** API codes as words: "SETTLED" → "Settled", "business_expenses" → "Business expenses". */
+export function statusLabel(code: string): string {
+  const words = code.toLowerCase().replaceAll("_", " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
