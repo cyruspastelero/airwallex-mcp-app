@@ -81,6 +81,31 @@ describe("AirwallexClient", () => {
     );
   });
 
+  it("names_the_fields_airwallex_rejected", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(loginResponse())
+        .mockResolvedValueOnce(
+          jsonResponse(400, {
+            code: "validation_failed",
+            message: "The request failed our schema validation.",
+            details: {
+              errors: [
+                { source: "beneficiary.address.street_address", code: "invalid_length" },
+                { source: "beneficiary.bank_details.sort_code", code: "invalid_format" },
+              ],
+            },
+          }),
+        ),
+    );
+
+    await expect(new AirwallexClient(credentials).post("/api/v1/beneficiaries/validate", {})).rejects.toThrow(
+      "The request failed our schema validation. Fields: beneficiary.address.street_address (invalid_length), beneficiary.bank_details.sort_code (invalid_format)",
+    );
+  });
+
   it("does_not_echo_the_body_when_login_fails", async () => {
     vi.stubGlobal(
       "fetch",

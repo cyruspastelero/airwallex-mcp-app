@@ -49,10 +49,23 @@ async function login(credentials: AirwallexCredentials): Promise<Session> {
 }
 
 /** Pull Airwallex's own error message out of a failed response, if it has one. */
+/** Names the fields a validation error points at, e.g. " Fields: beneficiary.address.city (required)". */
+function fieldErrors(details: unknown): string {
+  const errors = (details as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errors)) return "";
+  const named = errors
+    .map((e: { source?: unknown; code?: unknown }) =>
+      typeof e?.source === "string" ? `${e.source}${typeof e.code === "string" ? ` (${e.code})` : ""}` : "",
+    )
+    .filter(Boolean)
+    .slice(0, 5);
+  return named.length ? ` Fields: ${named.join(", ")}` : "";
+}
+
 async function errorDetail(res: Response): Promise<string> {
   try {
-    const body = (await res.json()) as { message?: unknown; code?: unknown };
-    if (typeof body.message === "string") return `: ${body.message}`;
+    const body = (await res.json()) as { message?: unknown; code?: unknown; details?: unknown };
+    if (typeof body.message === "string") return `: ${body.message}${fieldErrors(body.details)}`;
     if (typeof body.code === "string") return `: ${body.code}`;
   } catch {
     // Not JSON. The status code alone still says what failed.
