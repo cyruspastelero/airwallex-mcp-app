@@ -1,5 +1,5 @@
 import { listRecipients, toBeneficiaryDto } from "../../server/beneficiaries";
-import { actionTool, type Feature, result, widgetTool } from "../../server/kit";
+import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { num, obj, str } from "../../server/read";
 import { EmptyInput } from "../../server/validation";
 import { ShowTransferInput, TransferInput } from "./schema";
@@ -30,10 +30,13 @@ export const payout: Feature = {
         "Open a form to send an Airwallex sandbox transfer to a saved beneficiary. Pre-fill what the user said. Nothing is sent until the user reviews and confirms in the form.",
       input: ShowTransferInput,
       run: async (prefill) =>
-        result("Opened the payout form. The user reviews and confirms there.", {
-          view: PAYOUT_VIEW,
-          prefill,
-        } satisfies PayoutPayload),
+        widgetOnlyResult(
+          "The payout form is open and filled in: reply in one short sentence and do not draw the payment details yourself. The user reviews and confirms in the widget.",
+          {
+            view: PAYOUT_VIEW,
+            prefill,
+          } satisfies PayoutPayload,
+        ),
     });
 
     actionTool(server, {

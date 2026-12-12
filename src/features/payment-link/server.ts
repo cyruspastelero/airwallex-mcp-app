@@ -1,4 +1,4 @@
-import { actionTool, type Feature, result, widgetTool } from "../../server/kit";
+import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { num, obj, str } from "../../server/read";
 import { PaymentLinkIdInput, PaymentLinkInput, ShowPaymentLinkInput } from "./schema";
 import { PAYMENT_LINK_VIEW, type PaymentLinkDto, type PaymentLinkPayload } from "./types";
@@ -28,10 +28,13 @@ export const paymentLink: Feature = {
         "Open a form to create an Airwallex sandbox payment link. Pre-fill title, amount and currency if the user gave them. The user creates the link in the form.",
       input: ShowPaymentLinkInput,
       run: async (prefill) =>
-        result("Opened the payment link form. The user creates the link there.", {
-          view: PAYMENT_LINK_VIEW,
-          prefill,
-        } satisfies PaymentLinkPayload),
+        widgetOnlyResult(
+          "The payment link form is open and filled in: reply in one short sentence and do not draw the link details yourself. The user creates the link in the widget.",
+          {
+            view: PAYMENT_LINK_VIEW,
+            prefill,
+          } satisfies PaymentLinkPayload,
+        ),
     });
 
     actionTool(server, {

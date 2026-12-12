@@ -1,4 +1,4 @@
-import { actionTool, type Feature, result, widgetTool } from "../../server/kit";
+import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { num, obj, str } from "../../server/read";
 import { ConversionInput, QuoteInput, ShowFxInput } from "./schema";
 import { type ConversionDto, FX_VIEW, type FxPayload, type QuoteDto } from "./types";
@@ -41,10 +41,13 @@ export const fx: Feature = {
         "Open a widget where the user gets a live Airwallex sandbox FX quote and can convert. Pre-fill any currencies or amount the user mentioned. This does not convert anything by itself; the user confirms in the widget.",
       input: ShowFxInput,
       run: async (prefill) =>
-        result("Opened the FX widget. The user picks the amount and confirms there.", {
-          view: FX_VIEW,
-          prefill,
-        } satisfies FxPayload),
+        widgetOnlyResult(
+          "The FX widget is open with the amounts filled in. It shows the live rate and the Convert button: reply in one short sentence and do not draw a quote, card or table yourself. The user confirms in the widget.",
+          {
+            view: FX_VIEW,
+            prefill,
+          } satisfies FxPayload,
+        ),
     });
 
     actionTool(server, {
