@@ -173,7 +173,7 @@ function renderBatch(root: HTMLElement, rows: BulkRow[]): void {
       "p",
       { class: "hint" },
       flagged
-        ? `${rows.length - flagged} ready. ${flagged} need attention and won't be paid.`
+        ? `${rows.length - flagged} ready. ${flagged} ${flagged === 1 ? "needs" : "need"} attention and won't be paid.`
         : `All ${rows.length} rows match a saved recipient.`,
     ),
     h("div", { class: "scroll" }, table),
