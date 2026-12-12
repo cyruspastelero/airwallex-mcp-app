@@ -24,7 +24,30 @@ const onFile: RecipientRecord[] = [
   },
 ];
 
+const lookalikes: RecipientRecord[] = [
+  ...onFile,
+  { id: "ben_acme_holdings", name: "Acme Holdings", currency: "USD", country: "US", methods: ["LOCAL"], bank_name: "Citi", iban: "", account_number: "000555" },
+];
+
 describe("checkInvoice", () => {
+  it("does_not_pick_a_recipient_whose_name_only_partly_matches", () => {
+    expect(checkInvoice({ supplier_name: "Acme", account_number: "000123456789" }, lookalikes).status).toBe("no_recipient");
+    expect(checkInvoice({ supplier_name: "Nordlicht Studio Berlin", iban: "DE89370400440532013000" }, onFile).status).toBe("no_recipient");
+  });
+
+  it("flags_a_mismatch_when_any_identifier_on_the_invoice_differs", () => {
+    const result = checkInvoice(
+      { supplier_name: "Acme Supplies Inc", account_number: "000123456789", iban: "GB33BUKB20201555555555" },
+      onFile,
+    );
+    expect(result.status).toBe("mismatch");
+  });
+
+  it("never_calls_an_iban_a_match_when_only_its_tail_equals_the_account_on_file", () => {
+    const result = checkInvoice({ supplier_name: "Acme Supplies", iban: "GB33BUKB20201000123456789" }, onFile);
+    expect(result.status).toBe("unverifiable");
+  });
+
   it("matches_the_supplier_by_name_ignoring_case_and_legal_suffixes", () => {
     const result = checkInvoice({ supplier_name: "NORDLICHT STUDIO" }, onFile);
     expect(result.recipient?.id).toBe("ben_nordlicht");

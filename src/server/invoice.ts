@@ -55,24 +55,18 @@ function nameTokens(name: string): string[] {
     .filter((t) => t && !LEGAL_SUFFIXES.has(t));
 }
 
-/** Share of the shorter name's words that appear in the other name. */
-function nameScore(a: string, b: string): number {
-  const ta = nameTokens(a);
-  const tb = new Set(nameTokens(b));
-  if (ta.length === 0 || tb.size === 0) return 0;
-  const shorter = ta.length <= tb.size ? ta : [...tb];
-  const longer = ta.length <= tb.size ? tb : new Set(ta);
-  return shorter.filter((t) => longer.has(t)).length / shorter.length;
-}
+const nameKey = (name: string): string => [...new Set(nameTokens(name))].sort().join(" ");
 
-/** Best recipient whose name covers every word of the invoice supplier (or vice versa). */
+/**
+ * The one saved recipient whose name equals the supplier's, ignoring case,
+ * punctuation and legal suffixes. A partial or ambiguous match returns nothing:
+ * guessing the payee is how money goes to the wrong place.
+ */
 export function findRecipient(supplier: string, recipients: RecipientRecord[]): RecipientRecord | undefined {
-  let best: { r: RecipientRecord; score: number } | undefined;
-  for (const r of recipients) {
-    const score = nameScore(supplier, r.name);
-    if (score === 1 && (!best || nameTokens(r.name).length < nameTokens(best.r.name).length)) best = { r, score };
-  }
-  return best?.r;
+  const key = nameKey(supplier);
+  if (!key) return undefined;
+  const hits = recipients.filter((r) => nameKey(r.name) === key);
+  return hits.length === 1 ? hits[0] : undefined;
 }
 
 const normalize = (v: string | undefined): string => (v ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -98,25 +92,26 @@ export function checkInvoice(invoice: InvoiceDetails, recipients: RecipientRecor
   const fileIban = normalize(match.iban);
   const fileAccount = normalize(match.account_number);
 
-  let compared: CheckResult["compared"];
-  let onFile = "";
-  let onInvoice = "";
-  if (invoiceIban && fileIban) {
-    [compared, onFile, onInvoice] = ["IBAN", fileIban, invoiceIban];
-  } else if (invoiceAccount && fileAccount) {
-    [compared, onFile, onInvoice] = ["Account number", fileAccount, invoiceAccount];
-  } else if (invoiceIban && fileAccount) {
-    // An IBAN embeds the domestic account number at its end.
-    [compared, onFile, onInvoice] = ["Account number", fileAccount, invoiceIban.slice(-fileAccount.length)];
-  } else {
-    return { status: "unverifiable", recipient };
-  }
+  // Every identifier on the invoice must agree with the record; one difference is a mismatch.
+  // exact: the same kind of identifier compared in full. partial: an IBAN's tail against an account number.
+  const checks: { same: boolean; exact: boolean; compared: NonNullable<CheckResult["compared"]>; onFile: string }[] = [];
+  if (invoiceIban && fileIban) checks.push({ same: invoiceIban === fileIban, exact: true, compared: "IBAN", onFile: fileIban });
+  if (invoiceAccount && fileAccount)
+    checks.push({ same: invoiceAccount === fileAccount, exact: true, compared: "Account number", onFile: fileAccount });
+  if (invoiceIban && !fileIban && fileAccount)
+    checks.push({ same: invoiceIban.endsWith(fileAccount), exact: false, compared: "Account number", onFile: fileAccount });
+  if (invoiceAccount && !fileAccount && fileIban)
+    checks.push({ same: fileIban.endsWith(invoiceAccount), exact: false, compared: "IBAN", onFile: fileIban });
 
+  if (checks.length === 0) return { status: "unverifiable", recipient };
+  const failed = checks.find((c) => !c.same);
+  const shown = failed ?? checks.find((c) => c.exact) ?? checks[0]!;
+  const status: CheckStatus = failed ? "mismatch" : checks.some((c) => c.exact) ? "match" : "unverifiable";
   return {
-    status: onFile === onInvoice ? "match" : "mismatch",
+    status,
     recipient,
-    compared,
-    on_file_last4: last4(onFile),
+    compared: shown.compared,
+    on_file_last4: last4(shown.onFile),
     invoice_last4: last4(invoiceIban || invoiceAccount),
   };
 }
