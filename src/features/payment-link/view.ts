@@ -1,6 +1,6 @@
 import qrcode from "qrcode-generator";
-import { app, callTool, errorMessage, tellModel } from "../../ui/bridge";
-import { busy, errorBox, field, h, money, moneyField, mount, title } from "../../ui/dom";
+import { app, callTool, errorMessage, poll, tellModel } from "../../ui/bridge";
+import { busy, errorBox, field, h, money, moneyField, mount, outcome, title } from "../../ui/dom";
 import type { View } from "../../ui/view";
 import {
   PAYMENT_LINK_VIEW,
@@ -8,6 +8,7 @@ import {
   type PaymentLinkPayload,
   type PaymentLinkPrefill,
 } from "./types";
+import "./view.css";
 
 function usage(): HTMLElement {
   const option = (value: string, text: string, checked: boolean): HTMLElement =>
@@ -107,6 +108,7 @@ function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
   const copy = h("button", { type: "button", class: "btn" }, "Copy link");
   const open = h("button", { type: "button", class: "btn quiet" }, "Open checkout");
   const note = h("p", { class: "hint", role: "status" });
+  const status = h("div", {});
 
   const url = h("input", {
     class: "url",
@@ -160,6 +162,44 @@ function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
     ),
     h("div", { class: "actions" }, copy, open),
     note,
+    status,
+  );
+  watchPayment(root, link, status);
+}
+
+/** Sandbox checkout accepts this test card with any CVC and a future expiry. */
+const TEST_CARD = "4035 5010 0000 0008";
+
+/** Poll the link until a payment succeeds, then say so here and to the model. */
+function watchPayment(root: HTMLElement, link: PaymentLinkDto, status: HTMLElement): void {
+  const waiting = (): HTMLElement =>
+    h(
+      "div",
+      { class: "waiting", role: "status" },
+      h("span", { class: "pulse", "aria-hidden": "true" }),
+      h(
+        "span",
+        {},
+        h("strong", {}, "Waiting for payment"),
+        h(
+          "span",
+          { class: "hint" },
+          `Try it: open checkout and pay with test card ${TEST_CARD}, any CVC, any future date.`,
+        ),
+      ),
+    );
+  status.replaceChildren(waiting());
+  poll(
+    async () => {
+      const { link: now } = await callTool<{ link: PaymentLinkDto }>("get_payment_link", { id: link.id });
+      if (now.status !== "PAID" && now.paid_count === 0) return false;
+      status.replaceChildren(
+        outcome(`Paid: ${money(now.amount, now.currency)}`, `"${now.title}" was paid just now.`),
+      );
+      tellModel(`The payment link "${now.title}" for ${money(now.amount, now.currency)} was just paid.`);
+      return !now.reusable;
+    },
+    { everyMs: 4_000, maxMs: 20 * 60_000, alive: () => root.contains(status) },
   );
 }
 

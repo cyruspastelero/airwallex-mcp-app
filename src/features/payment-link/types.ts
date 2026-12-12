@@ -18,4 +18,7 @@ export interface PaymentLinkDto {
   amount: number;
   currency: string;
   reusable: boolean;
+  /** UNPAID until a payment succeeds (then PAID). */
+  status: string;
+  paid_count: number;
 }

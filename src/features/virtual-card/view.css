@@ -1,0 +1,91 @@
+/* Virtual card: the card face, freeze state, purchase list. */
+.plastic {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  max-width: 360px;
+  aspect-ratio: 1.586;
+  padding: 20px 22px;
+  border-radius: 16px;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #8a6bff 0%, transparent 55%),
+    linear-gradient(135deg, #3d1bb8, #612fff 60%, #7b55ff);
+  box-shadow: 0 10px 30px -12px rgb(61 27 184 / 0.6);
+  transition: filter 0.3s;
+}
+.plastic .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.plastic .nick {
+  font-weight: 700;
+}
+.plastic .brand {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+.plastic .pan {
+  align-self: center;
+  font-size: clamp(17px, 5vw, 22px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.plastic .small {
+  font-size: 13px;
+  opacity: 0.9;
+  white-space: pre;
+}
+.plastic.frozen {
+  filter: grayscale(1) brightness(0.85);
+}
+.frozen-tag {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  font-weight: 700;
+}
+.sub {
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buy select,
+.buy input {
+  width: auto;
+  flex: 1 1 120px;
+}
+.purchases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.purchases li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.purchases li > span:first-child {
+  display: grid;
+}
+.purchases .declined {
+  color: var(--stop);
+}
+@media (prefers-reduced-motion: reduce) {
+  .plastic {
+    transition: none;
+  }
+}

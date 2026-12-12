@@ -21,6 +21,13 @@ check it and click. The model can open widgets, but only your click moves money.
 | "Make a payment link for $120" | **Payment link.** Creates the link, with Copy, Open and a QR code. |
 | "Pay the US supplier 25 USD" | **Payout.** Pick the recipient, review, send. |
 | "Show my balances" | **Balances.** Every currency with money in it. |
+| *Paste a list:* "pay these suppliers" | **Bulk payouts.** The table fills in while the model reads your list. Each row is matched to a saved recipient, problems are flagged, amounts are editable, and one click pays the rows that are ready. |
+| "Where's my last transfer?" | **Transfer tracker.** Scheduled, Processing, Sent, Paid, updating on its own every 5 seconds. Can stay pinned while you keep chatting, where the host supports it. |
+| "Show my team card" | **Virtual card.** Reveal the number and CVV to you only (the model never gets them, and they hide after 30 seconds), freeze it, and try a purchase to see it approved or declined. |
+| "Chart my USD cash flow" | **Cash flow.** Money in and out by hour or day. Click a bar to see what moved, then **Ask about this** to send it to the chat. Opens full screen where the host allows. |
+
+A new payment link also waits for payment: pay it on the checkout page with the
+sandbox test card `4035 5010 0000 0008`, and the widget switches to **Paid**.
 
 <p align="center">
   <img src="docs/images/fx.png" width="400" alt="FX widget with a held rate and a Convert button">
@@ -38,8 +45,13 @@ A web form can move money safely but can't read your chat. These widgets do both
 - **Writes are app-only tools.** The model never sees them, and they run only
   when the widget calls them from a button.
 - **The widget reports back.** It quietly tells the model what happened, so the
-  next reply is current. Invoice Guard's **Hold and ask supplier** posts a message
-  into the chat to draft a verification email.
+  next reply is current. Invoice Guard's **Hold and ask supplier** and the chart's
+  **Ask about this** post a message into the chat for you.
+- **The widget keeps working.** The tracker and payment link check for changes
+  on their own after the chat has moved on.
+- **Some data stays out of the chat.** Card numbers go from a button-only tool
+  straight to the widget, and balances and charts reach the widget without being
+  repeated in the model's reply.
 
 ## Run your own
 
@@ -137,6 +149,8 @@ test/                    unit tests + an in-process MCP test
   per-user Airwallex OAuth instead of one shared API key behind a URL secret.
 - **The path secret is the only gate.** Everyone with the URL shares one sandbox
   account.
+- **Transfer simulation may fail.** The sandbox's transfer status simulation
+  returned errors on our account; the tracker still follows real status changes.
 - **The host enforces tool visibility.** A client that ignores MCP Apps can call
   the write tools directly. The sandbox host, validation and transfer cap still
   apply.

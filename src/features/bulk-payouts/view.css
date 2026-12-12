@@ -1,0 +1,90 @@
+/* Bulk payouts: an editable table, problems in red under the name. */
+.scroll {
+  overflow-x: auto;
+  margin: 8px 0 4px;
+}
+.batch {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.batch th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.batch td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.batch .who {
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+}
+.batch tr.bad td {
+  background: var(--stop-soft);
+}
+.batch .why {
+  color: var(--stop);
+}
+.batch .amt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.batch .amt input {
+  width: 110px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.batch .code {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.batch .state {
+  white-space: nowrap;
+}
+.flag-ok,
+.flag-bad {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.flag-ok {
+  background: var(--done-soft);
+  color: var(--done);
+}
+.flag-bad {
+  background: var(--stop-soft);
+  color: var(--stop);
+}
+.batch tr.arriving td {
+  animation: row-in 0.25s ease-out;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .batch tr.arriving td {
+    animation: none;
+  }
+}

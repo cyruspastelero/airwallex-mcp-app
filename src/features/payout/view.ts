@@ -13,6 +13,7 @@ import {
   title,
 } from "../../ui/dom";
 import type { View } from "../../ui/view";
+import { renderTracker } from "../transfer-tracker/view";
 import {
   type BeneficiaryDto,
   MAX_TRANSFER_AMOUNT,
@@ -220,6 +221,20 @@ function renderReview(
     try {
       const { transfer } = await callTool<{ transfer: TransferDto }>("create_transfer", args);
       const paid = money(transfer.source_amount, transfer.source_currency);
+      const track = h("button", { type: "button", class: "btn" }, "Track this transfer");
+      track.addEventListener("click", () =>
+        renderTracker(root, {
+          id: transfer.id,
+          short_reference_id: transfer.short_reference_id,
+          status: transfer.status,
+          amount: transfer.transfer_amount,
+          currency: transfer.transfer_currency,
+          recipient: b.name,
+          reference: String(args.reference ?? ""),
+          failure_reason: "",
+          updated_at: "",
+        }),
+      );
       mount(
         root,
         title("Send money"),
@@ -229,6 +244,7 @@ function renderReview(
           `${statusLabel(transfer.status)}: ${amount} to ${b.name}`,
           `You pay ${paid}. Reference ${transfer.short_reference_id}`,
         ),
+        h("div", { class: "actions" }, track),
       );
       tellModel(
         `The user sent ${amount} to ${b.name} in the Airwallex sandbox (paid ${paid}). Status ${transfer.status}, reference ${transfer.short_reference_id}.`,

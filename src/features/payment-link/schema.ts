@@ -14,3 +14,11 @@ export const PaymentLinkInput = z.object({
   reusable: z.boolean(),
   description: z.string().max(500).optional(),
 });
+
+export const PaymentLinkIdInput = z.object({
+  id: z
+    .string()
+    .min(1)
+    .max(64)
+    .regex(/^[A-Za-z0-9_-]+$/),
+});
