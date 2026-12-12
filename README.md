@@ -17,13 +17,19 @@ check it and click. The model can open widgets, but only your click moves money.
 | Ask the assistant | Widget |
 |---|---|
 | *Paste an invoice:* "pay this" | **Invoice Guard.** Checks the invoice's bank details against the saved recipient. If they changed (a classic invoice-fraud pattern), it blocks payment until you hold it or pay the account on file. |
-| "Convert 1,000 USD to EUR" | **FX.** Live rate held for 15 minutes, with a countdown, then one click to convert. |
+| "Convert 1,000 USD to EUR" | **FX.** Live rate held for 15 minutes, with a countdown, then one click to convert. Recent conversions are listed underneath. |
 | "Make a payment link for $120" | **Payment link.** Creates the link, with Copy, Open and a QR code. |
 | "Pay the US supplier 25 USD" | **Payout.** Pick the recipient, review, send. |
-| "Show my balances" | **Balances.** Every currency with money in it. |
+| "Show my balances" | **Balances.** Every currency with money in it, under your business name. |
 | *Paste a list:* "pay these suppliers" | **Bulk payouts.** The table fills in while the model reads your list. Each row is matched to a saved recipient, problems are flagged, amounts are editable, and one click pays the rows that are ready. |
 | "Where's my last transfer?" | **Transfer tracker.** Scheduled, Processing, Sent, Paid, updating on its own every 5 seconds. Can stay pinned while you keep chatting, where the host supports it. |
-| "Show my team card" | **Virtual card.** Reveal the number and CVV to you only (the model never gets them, and they hide after 30 seconds), freeze it, and try a purchase to see it approved or declined. |
+| "Show my team card" | **Virtual card.** Reveal the number and CVV to you only (the model never gets them, and they hide after 30 seconds), freeze it, see and edit its spending limits, and try a purchase to see it approved or declined. A purchase can be held, then captured, reversed or refunded. |
+| "Invoice Maya for 2 design sprints at $450" | **Invoice builder.** Customer, lines and due date filled in from the chat. Create a draft, finalize it, then copy the payment link, mark it paid or void it. "Show my invoices" opens the list. |
+| "Show my plans and subscriptions" | **Plans.** Products and prices, coupons, meters and subscriptions. Create a plan or a coupon, and start a subscription through a hosted checkout. |
+| "Show recent payments from customers" | **Payments.** Card payments with their status. Open one to refund it in part or in full. Disputes can be accepted, and the sandbox can raise a test dispute. |
+| "Add a UK payee, Lumen Prints Ltd" | **Add a payee.** The form follows Airwallex's rules for the bank country and currency. Check the account exists, validate, then save. |
+| "How can customers pay me by bank transfer?" | **Receive money.** Your receiving account details per currency, each with Copy, plus recent incoming transfers, deposits and linked banks. |
+| "Show my bills and spend" | **Spend.** Bills, vendors and card expenses. |
 | "Chart my USD cash flow" | **Cash flow.** Money in and out by hour or day. Click a bar to see what moved, then **Ask about this** to send it to the chat. Opens full screen where the host allows. |
 
 A new payment link also waits for payment: pay it on the checkout page with the
@@ -151,6 +157,10 @@ test/                    unit tests + an in-process MCP test
   account.
 - **Transfer simulation may fail.** The sandbox's transfer status simulation
   returned errors on our account; the tracker still follows real status changes.
+- **Challenging a dispute needs evidence files**, which this server can't upload
+  yet, so Airwallex refuses the challenge. Accepting works.
+- **Spend shows empty lists in a fresh sandbox.** The API can read bills and
+  vendors but not create them.
 - **The host enforces tool visibility.** A client that ignores MCP Apps can call
   the write tools directly. The sandbox host, validation and transfer cap still
   apply.
