@@ -39,7 +39,9 @@
 * {
   box-sizing: border-box;
 }
-body {
+/* ChatGPT injects `html, body, #root { padding-top: 0; padding-bottom: 0 }` after this sheet,
+   which cut off the bottom of every widget. These selectors outrank it. */
+html body {
   margin: 0;
   padding: 2px;
   background: transparent;
@@ -74,7 +76,7 @@ input[type="number"] {
 }
 
 /* ---- The card ---- */
-#root {
+main#root {
   padding: 0 18px 18px;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
