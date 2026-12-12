@@ -114,7 +114,9 @@ export const virtualCard: Feature = {
           expiry: `${String(num(d.expiry_month)).padStart(2, "0")}/${String(num(d.expiry_year)).slice(-2)}`,
           name_on_card: str(d.name_on_card),
         };
-        return result("Card details shown to the user.", { secrets });
+        // Widget-only channel as well as an app-only tool: if a host ever forwarded this result to
+        // the model, structuredContent would go with it, _meta would not. Fails closed if _meta is dropped.
+        return widgetOnlyResult("Card details shown to the user.", { secrets });
       },
     });
 
