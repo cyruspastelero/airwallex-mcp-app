@@ -1,4 +1,6 @@
-# Airwallex MCP Apps
+<p align="center"><img src="docs/images/logo.svg" width="96" alt=""></p>
+
+<h1 align="center">Airwallex MCP Apps</h1>
 
 Interactive Airwallex widgets that open right inside Claude and ChatGPT.
 They're built on [MCP Apps](https://github.com/modelcontextprotocol/ext-apps)
