@@ -15,10 +15,14 @@ Workers.
 
 - **Sandbox only.** The API host is a constant (`api.sandbox.airwallex.com`) in
   `src/server/airwallex.ts`. There is no setting that points it at production.
-- **The model can't move money.** The four tools the model sees only open a
-  widget, with any details from the chat filled in. Quotes, conversions,
-  links and transfers are app-only tools (`_meta.ui.visibility: ["app"]`).
-  They run when a person clicks a button.
+- **Writes need a click, in hosts that support MCP Apps.** The four tools the
+  model sees only open a widget, with any details from the chat filled in.
+  Quotes, conversions, links and transfers are app-only tools
+  (`_meta.ui.visibility: ["app"]`), which a compliant host (Claude, ChatGPT)
+  hides from the model. The **host** enforces that, not this server: a
+  client that ignores the extension, or anyone holding the URL, can call the
+  write tools directly. The path secret, sandbox-only host and the 10,000
+  transfer cap are what limit that today.
 - **No double sends.** Each conversion and transfer carries a `request_id`
   made once per form, so a second click replays the same request.
 - **Inputs are checked on the server** with zod: 3-letter currency codes,
@@ -68,5 +72,7 @@ scripts/smoke.mjs        read-only check against any URL
 
 ## Limits
 
-This is a PoC. Everyone with the URL shares one sandbox account, and the
-path secret is the only gate. Phase 2 replaces both with Airwallex OAuth.
+This is a PoC. Everyone with the URL shares one sandbox account, the path
+secret is the only gate, and write tools rely on the host to keep them away
+from the model. Phase 2 adds Airwallex OAuth, so each person acts on their own
+account.
