@@ -58,6 +58,15 @@ describe("MCP server", () => {
     expect(widgetUri("<p>a</p>")).toMatch(/^ui:\/\/airwallex\/app-[0-9a-z]+\.html$/);
   });
 
+  it("serves_the_current_widget_to_hosts_still_holding_an_older_build_uri", async () => {
+    const { contents } = (await rpc("resources/read", { uri: "ui://airwallex/app-oldbuild1.html" })) as {
+      contents: { uri: string; mimeType: string; text: string }[];
+    };
+    expect(contents[0]?.text).toBe(HTML);
+    expect(contents[0]?.mimeType).toBe("text/html;profile=mcp-app");
+    expect(contents[0]?.uri).toBe("ui://airwallex/app-oldbuild1.html");
+  });
+
   it("serves_the_widget_html_with_clipboard_permission", async () => {
     const { contents } = (await rpc("resources/read", { uri: UI_URI })) as {
       contents: { mimeType: string; text: string; _meta?: { ui?: { permissions?: object } } }[];

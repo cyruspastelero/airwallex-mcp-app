@@ -1,5 +1,5 @@
 import { RESOURCE_MIME_TYPE, registerAppResource } from "@modelcontextprotocol/ext-apps/server";
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
 import { features } from "../features/server";
 import { bindWidget, type ToolContext, widgetUri } from "./kit";
 
@@ -24,6 +24,17 @@ export function createServer(ctx: ToolContext, appHtml: string): McpServer {
     { mimeType: RESOURCE_MIME_TYPE, _meta: widgetMeta },
     async () => ({
       contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: appHtml, _meta: widgetMeta }],
+    }),
+  );
+
+  // Hosts keep the URI from their last tool refresh, and older chats keep theirs for good.
+  // Answer any earlier build's URI with the current widget so neither breaks after a deploy.
+  server.registerResource(
+    "Airwallex sandbox widgets (earlier builds)",
+    new ResourceTemplate("ui://airwallex/app-{version}.html", { list: undefined }),
+    { mimeType: RESOURCE_MIME_TYPE, _meta: widgetMeta },
+    async (requested) => ({
+      contents: [{ uri: requested.href, mimeType: RESOURCE_MIME_TYPE, text: appHtml, _meta: widgetMeta }],
     }),
   );
 
