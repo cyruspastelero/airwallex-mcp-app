@@ -48,3 +48,9 @@ refresh the connector or start a new chat.
 
 The widget reads the host's theme, colour variables and fonts through `applyHostContext` and
 updates when they change, so it follows light and dark mode in both hosts.
+
+## Sources
+
+- [Claude: custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)
+- [ChatGPT: developer mode](https://platform.openai.com/docs/guides/developer-mode) and the [OpenAI Apps SDK](https://developers.openai.com/apps-sdk)
+- [basic-host example](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host)

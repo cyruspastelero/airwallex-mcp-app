@@ -101,8 +101,8 @@ without being asked. There's no webhook; see the end of [architecture.md](archit
 
 A view that writes (convert, pay, create, refund) follows the same steps:
 
-1. Make a `request_id` once per confirm screen, so a double click replays the same request instead
-   of paying twice. A failed submit gets a fresh one.
+1. Make a `request_id` once per confirm screen. Airwallex refuses a second request with the same
+   id, so a double click can't pay twice. A corrected resubmit gets a fresh one.
 2. Ask for a confirm step on anything that can't be undone (finalize an invoice, mark as paid, the
    dispute simulations).
 3. Call the action tool with `callTool`, show the result, then `tellModel` what happened.
@@ -116,3 +116,9 @@ ChatGPT's themes, light or dark. The Figtree font is inlined, so text looks the 
 DOM is built with the small `h(tag, attrs, ...children)` helper in `src/ui/dom.ts`. It skips
 `null`, `undefined` and `false` children, so optional parts (like a display-mode button the host
 doesn't offer) can go straight into the list.
+
+## Sources
+
+- [MCP Apps SDK](https://github.com/modelcontextprotocol/ext-apps) and [specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx): `App`, tool input streaming, `updateModelContext`, `ui/message`, display modes
+- [OpenAI Apps SDK](https://developers.openai.com/apps-sdk): `window.openai.sendFollowUpMessage`
+- [vite-plugin-singlefile](https://github.com/richardtallent/vite-plugin-singlefile)

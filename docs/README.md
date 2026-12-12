@@ -1,5 +1,8 @@
 # Docs
 
+This is an unofficial, independent project. It isn't affiliated with, endorsed by or supported by
+Airwallex.
+
 Start with the architecture page, then open whichever one matches what you're changing.
 
 | Page | Read it when you want to know |
@@ -11,3 +14,4 @@ Start with the architecture page, then open whichever one matches what you're ch
 | [hosts.md](hosts.md) | Connecting Claude, ChatGPT and the local reference host, and the quirks we work around |
 | [development.md](development.md) | Config, commands, tests, CI, deploying and logs |
 | [adding-a-widget.md](adding-a-widget.md) | Building a new widget, step by step |
+| [references.md](references.md) | The specs, SDKs and API docs it's built on |

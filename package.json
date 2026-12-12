@@ -2,7 +2,7 @@
   "name": "airwallex-mcp-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Interactive Airwallex sandbox widgets for Claude and ChatGPT, built on MCP Apps and Cloudflare Workers",
+  "description": "Unofficial, not affiliated with Airwallex. Interactive widgets for the Airwallex sandbox API in Claude and ChatGPT, built on MCP Apps and Cloudflare Workers",
   "keywords": [
     "mcp",
     "mcp-apps",

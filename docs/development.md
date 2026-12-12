@@ -86,3 +86,9 @@ secrets or card data, but request URLs include the path secret, so mask it befor
 - `npm run seed` adds "Nordlicht Studio GmbH", the supplier on `demo/invoice-changed-bank.txt`. It skips the step if a recipient with that name exists.
 - Deposits made in the sandbox can't be removed. Keep test amounts small.
 - A fresh sandbox has no bills or vendors, and the API can't create them, so Spend starts empty.
+
+## Sources
+
+- [Airwallex sandbox environment](https://www.airwallex.com/docs/developer-tools/sandbox-environment)
+- [Wrangler commands](https://developers.cloudflare.com/workers/wrangler/commands/), [secrets](https://developers.cloudflare.com/workers/configuration/secrets/) and [real-time logs](https://developers.cloudflare.com/workers/observability/logs/real-time-logs/)
+- [Vitest](https://vitest.dev) and [Biome](https://biomejs.dev)

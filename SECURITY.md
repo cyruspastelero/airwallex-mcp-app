@@ -2,6 +2,9 @@
 
 ## Reporting a problem
 
+This project isn't affiliated with Airwallex. Report problems in this code here, not to
+Airwallex. Report problems in Airwallex's own API or services to Airwallex.
+
 Please don't open a public issue for a security problem. Use GitHub's
 **Report a vulnerability** button on this repository (Security tab), and
 include steps to reproduce. You'll get a reply within a few days.
@@ -24,7 +27,8 @@ anyone could end up holding the connector URL, so it limits what they can do:
 - **Validation at every tool.** zod checks currencies, amounts (positive, at
   most 2 decimals) and caps a transfer at 10,000.
 - **Idempotency.** Conversions and transfers carry a `request_id` made once
-  per confirm screen, so a repeated click replays instead of paying twice.
+  per confirm screen. Airwallex refuses a repeated `request_id`, so a second
+  click can't pay twice.
 - **Least data out.** Only small DTOs reach the widget and the model. Full
   bank account numbers never leave the server; the widget sees the last 4.
 - **Untrusted text stays data.** Invoice text is read by the model, but the

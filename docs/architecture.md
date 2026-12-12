@@ -176,3 +176,11 @@ These are deliberate, and they're the first things to change before a production
   A stateless Worker has nowhere to keep a webhook event and no way to push it to an open widget.
   A Durable Object could hold events, and the widget would still poll it or keep a live connection.
 - **No persistence.** Nothing is stored between requests.
+
+## Sources
+
+- [MCP Apps specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) and [MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- [Airwallex: obtain an access token](https://www.airwallex.com/docs/api/authentication/api_access_token/login) (30-minute tokens)
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/)
+- Everything else: [references.md](references.md)

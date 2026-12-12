@@ -91,7 +91,7 @@ Rules of thumb:
   from `src/server/read.ts` into a small DTO. Never send a raw API body to the
   widget or the model, and never send full account numbers.
 - **Writes take a `request_id`** made once per confirm screen in the widget, so a
-  double click replays instead of repeating.
+  double click is refused by Airwallex instead of repeating.
 - **Errors name the operation.** `operation: "Loading global accounts"` becomes
   "Loading global accounts failed. <Airwallex's message>".
 

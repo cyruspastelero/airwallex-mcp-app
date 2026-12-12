@@ -142,3 +142,7 @@ Read-only. A fresh sandbox has no bills or vendors, and the API can't create the
 
 `test/mcp.test.ts` (`shows_the_model_only_the_widget_openers`) pins the 16 model tools, and
 `npm run smoke` checks the total. If you add a widget, add it here too.
+
+## Sources
+
+- [Airwallex API reference](https://www.airwallex.com/docs/api), with links per area in [references.md](references.md#airwallex-api)

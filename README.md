@@ -2,6 +2,12 @@
 
 <h1 align="center">Airwallex MCP Apps</h1>
 
+> [!IMPORTANT]
+> **Unofficial project. Not affiliated with Airwallex in any way.** Airwallex didn't make,
+> endorse, sponsor or review it, and doesn't support it. It's an independent demo that calls
+> Airwallex's public sandbox API. "Airwallex" is used here only to name that API, and the
+> trademark belongs to its owner.
+
 Interactive Airwallex widgets that open right inside Claude and ChatGPT.
 They're built on [MCP Apps](https://github.com/modelcontextprotocol/ext-apps)
 and run on Cloudflare Workers against the Airwallex **sandbox**.
@@ -86,7 +92,7 @@ flowchart LR
 ## Run your own
 
 You need Node 22+, a free [Cloudflare](https://dash.cloudflare.com/sign-up)
-account, and an [Airwallex sandbox](https://www.airwallex.com/docs/developer-tools/sandbox-environment-overview)
+account, and an [Airwallex sandbox](https://www.airwallex.com/docs/developer-tools/sandbox-environment)
 account with an API key.
 
 ```bash
@@ -146,6 +152,7 @@ model calls to open it, and a button-only tool for the widget, and registers bot
 | [Hosts](docs/hosts.md) | Claude, ChatGPT and local testing, and the quirks we handle |
 | [Development](docs/development.md) | Config, commands, tests, CI, deploy, logs |
 | [Adding a widget](docs/adding-a-widget.md) | A step-by-step guide to a new feature |
+| [References](docs/references.md) | Specs, SDKs and API docs this is built on |
 
 ## Limits
 
@@ -163,7 +170,14 @@ model calls to open it, and a button-only tool for the widget, and registers bot
   the write tools directly. The sandbox host, validation and transfer cap still
   apply.
 
-## License
+## References
 
-[MIT](LICENSE). This is an independent project. It isn't made by or affiliated
-with Airwallex, Anthropic, OpenAI or Cloudflare.
+Specs, SDKs and API docs used here are listed in [docs/references.md](docs/references.md).
+
+## License and disclaimer
+
+[MIT](LICENSE). This is an independent project with no affiliation with Airwallex whatsoever. It
+isn't made, endorsed or supported by Airwallex, Anthropic, OpenAI or Cloudflare. Product names
+belong to their owners and are used only to say what this project works with. For help with
+Airwallex's API, use Airwallex's own [documentation](https://www.airwallex.com/docs/api), not
+this repo.

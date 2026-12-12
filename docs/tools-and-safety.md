@@ -39,7 +39,7 @@ Apps could call `create_transfer` directly. So the server doesn't rely on it alo
 | Only holders of the URL get in | the server | path gate, `src/server/gate.ts` |
 | Inputs are well formed | the server | zod schema on every tool (`schema.ts` per feature) |
 | At most 10,000 per transfer | the server | `MAX_TRANSFER_AMOUNT` in `src/features/payout/types.ts` |
-| A double click doesn't pay twice | the widget and Airwallex | one `request_id` per confirm screen, replayed by Airwallex |
+| A double click doesn't pay twice | the widget and Airwallex | one `request_id` per confirm screen; Airwallex refuses a repeated one ([transfers](https://www.airwallex.com/docs/api/payouts/transfers/create), [conversions](https://www.airwallex.com/docs/api/transactional_fx/conversion/create)) |
 
 ## Inputs
 
@@ -83,3 +83,10 @@ Treat the connector URL like a password. If it shows up in a screenshot or a log
 `npx wrangler secret put MCP_PATH_SECRET` and update the connector.
 
 To report a security problem, see [SECURITY.md](../SECURITY.md).
+
+## Sources
+
+- [MCP Apps specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx): tool `visibility`
+- [Airwallex: create a transfer](https://www.airwallex.com/docs/api/payouts/transfers/create) and [create a conversion](https://www.airwallex.com/docs/api/transactional_fx/conversion/create): `request_id` rules
+- [Airwallex: API key best practices](https://www.airwallex.com/docs/developer-tools/api/api-key-best-practices)
+- [Cloudflare Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
