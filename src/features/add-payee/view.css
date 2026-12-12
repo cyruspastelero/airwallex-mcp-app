@@ -1,0 +1,36 @@
+/* Add payee: field errors and check results. */
+.payee-error {
+  min-height: 0;
+  color: var(--stop);
+  font-size: 12px;
+  font-weight: 500;
+}
+.payee-error:empty {
+  display: none;
+}
+.payee-note {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--r-ctl);
+  font-size: 14px;
+}
+.payee-note.ok {
+  background: var(--done-soft);
+}
+.payee-note.bad {
+  background: var(--stop-soft);
+}
+.payee-note.wait {
+  background: var(--panel);
+}
+
+/* The Company/Person switch hugs its buttons and lines up with the selects beside it. */
+.pair > .toggle {
+  align-self: end;
+  justify-self: start;
+}
+
+/* Space between the method selects and the bank fields below them. */
+.pair + .fields {
+  margin-top: 14px;
+}

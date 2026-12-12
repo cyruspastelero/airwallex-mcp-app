@@ -1,5 +1,6 @@
 import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { num, obj, str } from "../../server/read";
+import { httpsUrl } from "../https-url";
 import { PaymentLinkIdInput, PaymentLinkInput, ShowPaymentLinkInput } from "./schema";
 import { PAYMENT_LINK_VIEW, type PaymentLinkDto, type PaymentLinkPayload } from "./types";
 
@@ -7,7 +8,7 @@ export function toPaymentLink(raw: unknown): PaymentLinkDto {
   const l = obj(raw);
   return {
     id: str(l.id),
-    url: str(l.url),
+    url: httpsUrl(str(l.url)),
     title: str(l.title),
     amount: num(l.amount),
     currency: str(l.currency),

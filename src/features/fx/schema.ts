@@ -16,6 +16,6 @@ const sameCurrencyMessage = { message: "Pick two different currencies", path: ["
 export const QuoteInput = QuoteFields.refine(differentCurrencies, sameCurrencyMessage);
 
 export const ConversionInput = QuoteFields.extend({
-  quote_id: z.string().min(1),
+  quote_id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   request_id: RequestId,
 }).refine(differentCurrencies, sameCurrencyMessage);

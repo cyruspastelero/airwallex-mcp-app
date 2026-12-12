@@ -1,5 +1,7 @@
 import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
-import { num, obj, str } from "../../server/read";
+import { items, num, obj, str } from "../../server/read";
+import { EmptyInput } from "../../server/validation";
+import { toRecentConversion } from "./recent";
 import { ConversionInput, QuoteInput, ShowFxInput } from "./schema";
 import { type ConversionDto, FX_VIEW, type FxPayload, type QuoteDto } from "./types";
 
@@ -60,6 +62,19 @@ export const fx: Feature = {
           await airwallex.post("/api/v1/fx/quotes/create", { ...args, validity: "MIN_15" }),
         );
         return result(`Quote ${quote.quote_id}`, { quote });
+      },
+    });
+
+    actionTool(server, {
+      name: "list_recent_conversions",
+      operation: "Loading recent conversions",
+      description: "The latest FX conversions, newest first.",
+      input: EmptyInput,
+      async run() {
+        // The API takes page_size 10 or more.
+        const raw = await airwallex.get("/api/v1/fx/conversions?page_size=10");
+        const conversions = items(raw).map(toRecentConversion);
+        return result(`${conversions.length} recent conversions`, { conversions });
       },
     });
 

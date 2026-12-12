@@ -11,6 +11,8 @@ import {
   DEMO_MERCHANTS,
   MAX_CARD_LIMIT,
 } from "./types";
+import { limitsPanel } from "./view-limits";
+import { purchaseRow } from "./view-purchase-row";
 import "./view.css";
 
 const REVEAL_FOR_S = 30;
@@ -42,31 +44,27 @@ function plastic(card: CardDto, secrets: CardSecretsDto | null): HTMLElement {
   );
 }
 
-function purchaseRow(t: CardTransactionDto): HTMLElement {
-  return h(
-    "li",
-    {},
-    h(
-      "span",
-      {},
-      h("strong", {}, t.merchant),
-      h("span", { class: "hint" }, t.at ? new Date(t.at).toLocaleString() : ""),
-    ),
-    h(
-      "span",
-      { class: `num ${t.approved ? "" : "declined"}` },
-      t.approved
-        ? `−${money(t.amount, t.currency)}`
-        : `Declined${t.failure_reason ? `: ${statusLabel(t.failure_reason)}` : ""}`,
-    ),
-  );
-}
-
 export function renderCard(root: HTMLElement, initial: CardDto): void {
   let card = initial;
   let secrets: CardSecretsDto | null = null;
   let hideTimer: ReturnType<typeof setInterval> | undefined;
   const face = h("div", {});
+  const holder = h("p", { class: "hint holder" });
+  const limitsHost = h("div", {});
+  const drawLimits = (): void =>
+    limitsHost.replaceChildren(
+      limitsPanel(card, (updated) => {
+        card = updated;
+        draw();
+      }),
+    );
+  const row = (t: CardTransactionDto): HTMLElement => {
+    const li = purchaseRow(t, card, (next) => {
+      li.replaceWith(row(next));
+      drawLimits();
+    });
+    return li;
+  };
   const reveal = h("button", { type: "button", class: "btn quiet" }, "Show details");
   const freeze = h("button", { type: "button", class: "btn quiet" }, "");
   const note = h("p", { class: "hint", role: "status" });
@@ -77,6 +75,7 @@ export function renderCard(root: HTMLElement, initial: CardDto): void {
     { name: "merchant", "aria-label": "Merchant" },
     ...DEMO_MERCHANTS.map((m) => h("option", { value: m }, m)),
   );
+  const hold = h("input", { name: "hold", type: "checkbox" });
   const charge = h("button", { type: "submit", class: "btn" }, "Charge card");
   const buy = h(
     "form",
@@ -92,11 +91,15 @@ export function renderCard(root: HTMLElement, initial: CardDto): void {
       required: true,
       "aria-label": "Amount in USD",
     }),
+    h("label", { class: "hold-opt" }, hold, "Hold for capture"),
     charge,
   );
 
   const draw = (): void => {
     face.replaceChildren(plastic(card, secrets));
+    holder.textContent = card.cardholder_name
+      ? `Cardholder: ${card.cardholder_name}${card.cardholder_status ? ` (${statusLabel(card.cardholder_status)})` : ""}`
+      : "";
     freeze.textContent = card.status === "INACTIVE" ? "Unfreeze" : "Freeze card";
     reveal.textContent = secrets ? "Hide details" : "Show details";
   };
@@ -114,9 +117,7 @@ export function renderCard(root: HTMLElement, initial: CardDto): void {
       { card_id: card.id },
     );
     list.replaceChildren(
-      ...(transactions.length
-        ? transactions.map(purchaseRow)
-        : [h("li", { class: "hint" }, "No purchases yet.")]),
+      ...(transactions.length ? transactions.map(row) : [h("li", { class: "hint" }, "No purchases yet.")]),
     );
   };
 
@@ -167,12 +168,20 @@ export function renderCard(root: HTMLElement, initial: CardDto): void {
         card_id: card.id,
         merchant: at,
         amount,
+        hold: hold.checked,
       });
       // The transactions list lags a few seconds behind, so show this result straight away.
       list.querySelector("li.hint")?.remove();
-      list.prepend(purchaseRow({ ...transaction, at: transaction.at || new Date().toISOString() }));
+      list.prepend(row({ ...transaction, at: transaction.at || new Date().toISOString() }));
+      drawLimits();
+      const outcome =
+        transaction.state === "pending"
+          ? "authorized and is on hold"
+          : transaction.approved
+            ? "approved"
+            : "declined";
       tellModel(
-        `A simulated ${money(amount, "USD")} purchase at ${at} was ${transaction.approved ? "approved" : "declined"} on card ending ${card.last4}.`,
+        `A simulated ${money(amount, "USD")} purchase at ${at} was ${outcome} on card ending ${card.last4}.`,
       );
     } catch (error: unknown) {
       problem.replaceChildren(errorBox(errorMessage(error)));
@@ -185,20 +194,23 @@ export function renderCard(root: HTMLElement, initial: CardDto): void {
     root,
     title("Virtual card"),
     face,
+    holder,
     h("div", { class: "actions" }, reveal, freeze),
     note,
     problem,
+    limitsHost,
     h("h2", { class: "sub" }, "Try a purchase"),
     buy,
     h("h2", { class: "sub" }, "Recent purchases"),
     list,
   );
   draw();
+  drawLimits();
   loadPurchases().catch((error: unknown) => problem.replaceChildren(errorBox(errorMessage(error))));
 }
 
 function renderCreate(root: HTMLElement): void {
-  const requestId = crypto.randomUUID();
+  let requestId = crypto.randomUUID();
   const create = h("button", { type: "submit", class: "btn" }, "Create card");
   const problem = h("div", {});
   const form = h(
@@ -239,6 +251,7 @@ function renderCreate(root: HTMLElement): void {
       tellModel(`The user created a virtual card "${card.nickname}" ending ${card.last4}.`);
       renderCard(root, card);
     } catch (error: unknown) {
+      requestId = crypto.randomUUID(); // a corrected resubmit is a new request, not a replay
       busy(create, null);
       problem.replaceChildren(errorBox(errorMessage(error)));
     }

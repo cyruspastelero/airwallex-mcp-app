@@ -1,6 +1,7 @@
 import { callTool, errorMessage } from "../../ui/bridge";
 import { busy, currencyName, errorBox, figure, flag, h, mount, timeNow, title } from "../../ui/dom";
 import type { View } from "../../ui/view";
+import "./view.css";
 import { BALANCES_VIEW, type BalanceDto, type BalancesPayload } from "./types";
 
 function row(b: BalanceDto): HTMLElement {
@@ -19,7 +20,14 @@ function row(b: BalanceDto): HTMLElement {
   );
 }
 
-export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void {
+/** The title bar, with the business name as a quiet line under the heading. */
+function heading(business: string, ...aside: HTMLElement[]): HTMLElement {
+  const bar = title("Available balances", ...aside);
+  if (business) bar.querySelector("h1")?.append(h("small", { class: "subtitle" }, business));
+  return bar;
+}
+
+export function renderBalances(root: HTMLElement, balances: BalanceDto[], business = ""): void {
   const refresh = h("button", { type: "button", class: "btn link" }, "Refresh");
   const updated = h("span", {}, `Updated ${timeNow()}`);
   const problem = h("div", {});
@@ -29,7 +37,7 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
     problem.replaceChildren();
     try {
       const data = await callTool<{ balances: BalanceDto[] }>("refresh_balances", {});
-      renderBalances(root, data.balances);
+      renderBalances(root, data.balances, business);
     } catch (error: unknown) {
       busy(refresh, null);
       problem.replaceChildren(errorBox(`Couldn't refresh. ${errorMessage(error)}`));
@@ -50,7 +58,7 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
 
   mount(
     root,
-    title("Available balances", updated, refresh),
+    heading(business, updated, refresh),
     body,
     empty > 0
       ? h(
@@ -65,5 +73,5 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
 
 export const balancesView: View<BalancesPayload> = {
   id: BALANCES_VIEW,
-  render: (root, payload) => renderBalances(root, payload.balances),
+  render: (root, payload) => renderBalances(root, payload.balances, payload.business),
 };

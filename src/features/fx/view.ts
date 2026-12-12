@@ -2,6 +2,8 @@ import { rateLabel, statusLabel } from "../../shared/format";
 import { callTool, errorMessage, tellModel } from "../../ui/bridge";
 import { busy, currencySelect, errorBox, field, figure, h, money, mount, outcome, title } from "../../ui/dom";
 import type { View } from "../../ui/view";
+import { recentConversions } from "./view-recent";
+import "./recent.css";
 import { type ConversionDto, FX_VIEW, type FxPayload, type FxPrefill, type QuoteDto } from "./types";
 
 const HOLD_MS = 15 * 60_000;
@@ -176,12 +178,13 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
         `The user converted ${sold} to ${got} in the Airwallex sandbox. Status ${conversion.status}, reference ${conversion.short_reference_id}.`,
       );
     } catch (error: unknown) {
+      requestId = crypto.randomUUID(); // a retry after a failure is a new request, not a replay
       busy(action, null);
       after.replaceChildren(errorBox(errorMessage(error)));
     }
   }
 
-  mount(root, title("Convert currency"), form);
+  mount(root, title("Convert currency"), form, recentConversions());
 }
 
 export const fxView: View<FxPayload> = {

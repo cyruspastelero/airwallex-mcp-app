@@ -31,3 +31,7 @@ export interface ConversionDto {
   buy_currency: string;
   client_rate: number;
 }
+
+export interface RecentConversionDto extends ConversionDto {
+  created_at: string;
+}

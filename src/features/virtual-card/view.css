@@ -89,3 +89,103 @@
     transition: none;
   }
 }
+
+/* Limits as bars, hold option, sandbox buttons on purchases. */
+.limits-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.limits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.limit-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.limit-bar {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.limit-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--violet);
+}
+.limit-bar > i.hot {
+  background: var(--stop);
+}
+.hold-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.hold-opt input {
+  width: auto;
+  min-height: 0;
+}
+.purchases li.purchase {
+  flex-wrap: wrap;
+}
+.sim-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+.sim-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.limits-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.limits-form .actions {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+/* Polish: card holder spacing, hold option inline, right-aligned amounts, refund link. */
+.holder {
+  margin-top: 10px;
+}
+.buy .hold-opt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.buy .hold-opt input {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+.amount-col {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 2px;
+  margin-left: auto;
+  text-align: right;
+}
+.sim-link {
+  min-height: 0;
+  padding: 0;
+  font-size: 13px;
+}

@@ -1,0 +1,98 @@
+/* Receive money: bank details with copy buttons, linked banks, sandbox simulation. */
+.recv-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.recv-details {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.recv-details li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.recv-details li:last-child {
+  border-bottom: 0;
+}
+.recv-details .what {
+  display: grid;
+  min-width: 0;
+}
+.recv-details .what span:first-child {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.recv-details .what span:last-child {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.recv-copy {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  flex: none;
+}
+.recv-note {
+  margin: 10px 0 0;
+}
+.recv-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recv-rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.recv-rows li > span:first-child {
+  display: grid;
+  min-width: 0;
+}
+.recv-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.recv-chip.ok {
+  background: var(--done-soft);
+  color: var(--done);
+}
+.recv-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding: 12px 0;
+}
+.recv-confirm {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn);
+  border-radius: var(--r-card);
+  background: var(--panel);
+}
+.recv-confirm .actions {
+  margin-top: 10px;
+}
+.recv-confirm .amount {
+  max-width: 160px;
+  margin-top: 10px;
+}

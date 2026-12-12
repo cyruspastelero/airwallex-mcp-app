@@ -1,0 +1,83 @@
+/* Spend: tabs, rows with a detail panel, empty states. */
+.spend-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.spend-tabs button {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.spend-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--violet);
+  color: var(--ink);
+}
+.spend-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.spend-rows > li {
+  border-bottom: 1px solid var(--line);
+}
+.spend-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.spend-row > span:first-child {
+  display: grid;
+  min-width: 0;
+}
+.spend-row[aria-expanded="true"] {
+  font-weight: 600;
+}
+.spend-detail {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+}
+.spend-detail dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+.spend-detail dt {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.spend-detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.spend-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.spend-chip.ok {
+  background: var(--done-soft);
+  color: var(--done);
+}
+.spend-empty {
+  padding: 22px 8px;
+  text-align: center;
+}

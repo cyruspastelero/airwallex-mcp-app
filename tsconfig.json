@@ -12,5 +12,5 @@
     "isolatedModules": true
   },
   "include": ["src/server", "src/shared", "src/features", "src/types.d.ts", "test"],
-  "exclude": ["src/features/**/view.ts", "src/features/views.ts"]
+  "exclude": ["src/features/**/view.ts", "src/features/**/view-*.ts", "src/features/views.ts"]
 }

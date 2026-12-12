@@ -1,3 +1,4 @@
+import type { AirwallexClient } from "../../server/airwallex";
 import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { num, obj, str } from "../../server/read";
 import { EmptyInput } from "../../server/validation";
@@ -17,6 +18,21 @@ export function toBalances(raw: unknown): BalanceDto[] {
     .sort((a, b) => b.total - a.total || a.currency.localeCompare(b.currency));
 }
 
+/** The account's business name. A subtitle is not worth failing the widget over, so errors give "". */
+export async function loadBusinessName(airwallex: AirwallexClient): Promise<string> {
+  try {
+    const raw = obj(await airwallex.get("/api/v1/account"));
+    return businessName(raw);
+  } catch {
+    return "";
+  }
+}
+
+export function businessName(raw: unknown): string {
+  const details = obj(obj(obj(raw).account_details).business_details);
+  return str(details.business_name_english) || str(details.business_name);
+}
+
 export const balances: Feature = {
   name: "balances",
   register(server, { airwallex }) {
@@ -27,13 +43,20 @@ export const balances: Feature = {
       description: "Show the Airwallex sandbox wallet balances per currency as an interactive dashboard.",
       input: EmptyInput,
       async run() {
-        const all = toBalances(await airwallex.get("/api/v1/balances/current"));
+        const [all, business] = await Promise.all([
+          airwallex.get("/api/v1/balances/current").then(toBalances),
+          loadBusinessName(airwallex),
+        ]);
         const held = all.filter((b) => b.total !== 0);
         // The figures go to the widget only, so the chat doesn't print them a second time.
         const text = held.length
           ? `The widget above shows the balances for ${held.length} currencies (${held.map((b) => b.currency).join(", ")}). Reply in one short sentence and don't list the amounts; the user can see them. If they later ask about a figure, call show_balances again.`
           : "The widget shows no balances yet.";
-        return widgetOnlyResult(text, { view: BALANCES_VIEW, balances: all } satisfies BalancesPayload);
+        return widgetOnlyResult(text, {
+          view: BALANCES_VIEW,
+          balances: all,
+          business,
+        } satisfies BalancesPayload);
       },
     });
 

@@ -1,7 +1,19 @@
 import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
+import { log } from "../../server/log";
 import { items, num, obj, str } from "../../server/read";
+import { toCardLimits } from "./limits";
 import { pickCard } from "./pick";
-import { CardIdInput, CreateCardInput, FreezeInput, PurchaseInput, ShowCardInput } from "./schema";
+import {
+  CardIdInput,
+  CreateCardInput,
+  FreezeInput,
+  PurchaseInput,
+  RefundInput,
+  ShowCardInput,
+  TransactionIdInput,
+  UpdateLimitsInput,
+} from "./schema";
+import { txnState } from "./txn";
 import {
   CARD_VIEW,
   type CardDto,
@@ -25,7 +37,18 @@ export function toCard(raw: unknown): CardDto {
     status: str(c.card_status),
     limit: num(first.amount),
     limit_currency: str(limits.currency) || "USD",
+    cardholder_name: "",
+    cardholder_status: "",
   };
+}
+
+/** Name and status of the cardholder, or blanks: the card works without them. */
+export function toCardholderLine(raw: unknown): { name: string; status: string } {
+  const h = obj(raw);
+  const name = obj(obj(h.individual).name);
+  const full =
+    str(name.name_on_card) || [str(name.first_name), str(name.last_name)].filter(Boolean).join(" ");
+  return { name: full, status: str(h.status) };
 }
 
 export function toCardTransaction(raw: unknown): CardTransactionDto {
@@ -40,14 +63,31 @@ export function toCardTransaction(raw: unknown): CardTransactionDto {
     approved: result !== "DECLINED" && result !== "FAILED",
     failure_reason: str(t.failure_reason),
     at: str(t.transaction_date) || str(t.transacted_at),
+    state: txnState(str(t.transaction_type), str(t.status)),
   };
 }
 
 export const virtualCard: Feature = {
   name: "virtual-card",
   register(server, { airwallex }) {
-    const getCard = async (id: string): Promise<CardDto> =>
-      toCard(await airwallex.get(`/api/v1/issuing/cards/${id}`));
+    const withCardholder = async (card: CardDto, cardholderId: string): Promise<CardDto> => {
+      if (!cardholderId) return card;
+      try {
+        const line = toCardholderLine(await airwallex.get(`/api/v1/issuing/cardholders/${cardholderId}`));
+        return { ...card, cardholder_name: line.name, cardholder_status: line.status };
+      } catch (error: unknown) {
+        // The cardholder line is extra; the card itself still shows.
+        log.warn("Loading the cardholder line failed", {
+          message: error instanceof Error ? error.message : "Unexpected error",
+        });
+        return card;
+      }
+    };
+
+    const getCard = async (id: string): Promise<CardDto> => {
+      const raw = await airwallex.get(`/api/v1/issuing/cards/${id}`);
+      return withCardholder(toCard(raw), str(obj(raw).cardholder_id));
+    };
 
     widgetTool(server, {
       name: "show_virtual_card",
@@ -57,10 +97,11 @@ export const virtualCard: Feature = {
         "Show an Airwallex sandbox virtual card: freeze or unfreeze it, see recent purchases, simulate a purchase, and let the user reveal the card number. The card number and CVV are shown only to the user, never to you.",
       input: ShowCardInput,
       async run({ nickname }) {
-        const cards = items(await airwallex.get("/api/v1/issuing/cards?page_size=50"))
-          .map(toCard)
-          .filter((c) => USABLE.includes(c.status));
-        const card = pickCard(cards, nickname);
+        const rawCards = items(await airwallex.get("/api/v1/issuing/cards?page_size=50"));
+        const cards = rawCards.map(toCard).filter((c) => USABLE.includes(c.status));
+        const picked = pickCard(cards, nickname);
+        const holderId = str(rawCards.find((c) => str(c.card_id) === picked?.id)?.cardholder_id);
+        const card = picked ? await withCardholder(picked, holderId) : null;
         const text = card
           ? `Showing "${card.nickname}" ending ${card.last4} (${card.status}). You never see its full number or CVV; reply in one short sentence.`
           : "No virtual card yet. The widget offers to create one; reply in one short sentence.";
@@ -155,16 +196,90 @@ export const virtualCard: Feature = {
       operation: "Simulating a purchase",
       description: "Sandbox simulation: charge the card at a demo merchant.",
       input: PurchaseInput,
-      async run({ card_id, merchant, amount }) {
+      async run({ card_id, merchant, amount, hold }) {
         const raw = await airwallex.post("/api/v1/simulation/issuing/create", {
           card_id,
           transaction_amount: amount,
           transaction_currency: "USD",
           merchant_info: merchant,
-          single_phase: true,
+          single_phase: !hold,
         });
         const transaction = { ...toCardTransaction(raw), merchant };
-        return result(`${merchant} ${transaction.approved ? "approved" : "declined"}`, { transaction });
+        const verb =
+          transaction.state === "pending"
+            ? "authorized, on hold"
+            : transaction.approved
+              ? "approved"
+              : "declined";
+        return result(`${merchant} ${verb}`, { transaction });
+      },
+    });
+
+    actionTool(server, {
+      name: "get_card_limits",
+      operation: "Loading card limits",
+      description: "Total and remaining spending limits of a card, per interval.",
+      input: CardIdInput,
+      async run({ card_id }) {
+        const limits = toCardLimits(await airwallex.get(`/api/v1/issuing/cards/${card_id}/limits`));
+        return result("Card limits loaded", { limits });
+      },
+    });
+
+    actionTool(server, {
+      name: "update_card_limits",
+      operation: "Updating card limits",
+      description: "Replace a card's spending limits (per purchase, day, week or month).",
+      input: UpdateLimitsInput,
+      async run({ card_id, currency, limits }) {
+        await airwallex.post(`/api/v1/issuing/cards/${card_id}/update`, {
+          authorization_controls: { transaction_limits: { currency, limits } },
+        });
+        const fresh = toCardLimits(await airwallex.get(`/api/v1/issuing/cards/${card_id}/limits`));
+        return result("Card limits updated", { limits: fresh, card: await getCard(card_id) });
+      },
+    });
+
+    // Sandbox simulations on a purchase. The simulation paths take the transaction id.
+    actionTool(server, {
+      name: "simulate_capture_card_transaction",
+      operation: "Capturing the purchase",
+      description: "Sandbox simulation: capture a pending authorization in full.",
+      input: TransactionIdInput,
+      async run({ transaction_id, merchant }) {
+        const raw = await airwallex.post(
+          `/api/v1/simulation/issuing/${transaction_id}/capture`,
+          merchant ? { merchant_info: merchant } : {},
+        );
+        return result("Purchase captured", { transaction: toCardTransaction(raw) });
+      },
+    });
+
+    actionTool(server, {
+      name: "simulate_reverse_card_transaction",
+      operation: "Reversing the authorization",
+      description: "Sandbox simulation: reverse a pending authorization in full.",
+      input: TransactionIdInput,
+      async run({ transaction_id }) {
+        const raw = await airwallex.post(`/api/v1/simulation/issuing/${transaction_id}/reverse`, {});
+        return result("Authorization reversed", { transaction: toCardTransaction(raw) });
+      },
+    });
+
+    actionTool(server, {
+      name: "simulate_refund_card_transaction",
+      operation: "Refunding the purchase",
+      description: "Sandbox simulation: refund a captured purchase.",
+      input: RefundInput,
+      async run({ card_id, transaction_id, amount, currency, merchant }) {
+        const raw = await airwallex.post("/api/v1/simulation/issuing/refund", {
+          card_id,
+          transaction_id,
+          transaction_amount: amount,
+          transaction_currency: currency,
+          ...(merchant ? { merchant_info: merchant } : {}),
+        });
+        return result("Purchase refunded", { transaction: toCardTransaction(raw) });
       },
     });
   },

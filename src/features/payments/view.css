@@ -1,0 +1,121 @@
+/* Payments: tabs, list rows, inline forms. */
+.pay-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.pay-tab {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pay-tab[aria-selected="true"] {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.pay-filter {
+  max-width: 240px;
+  margin-bottom: 8px;
+}
+.pay-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pay-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pay-row.static {
+  cursor: default;
+}
+button.pay-row:hover {
+  background: var(--panel);
+}
+.pay-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 160px;
+}
+.pay-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pay-chip.ok {
+  background: var(--done-soft);
+  color: var(--done);
+}
+.pay-chip.bad {
+  background: var(--stop-soft);
+  color: var(--stop);
+}
+.pay-chip.wait {
+  background: var(--panel);
+  color: var(--ink-2);
+}
+.pay-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pay-big {
+  font-size: 24px;
+}
+.pay-h {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+.pay-inline {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+.pay-inline[hidden] {
+  display: none;
+}
+.pay-sandbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+.pay-sandbox select {
+  width: auto;
+}
+.pay-body textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  font: inherit;
+}

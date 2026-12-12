@@ -1,0 +1,141 @@
+/* Invoice builder: editable lines, status chips, link row. */
+.scroll {
+  overflow-x: auto;
+  margin: 4px 0;
+}
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.lines th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.lines td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.lines tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+.lines .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.lines.edit input {
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.lines.edit td:first-child {
+  min-width: 160px;
+}
+.lines.edit .q {
+  width: 80px;
+}
+.lines.edit .u {
+  width: 120px;
+}
+.addrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.addrow .sum {
+  color: var(--ink-2);
+}
+.who {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+section h2 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.chip.s-finalized,
+.chip.s-active {
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.chip.s-paid {
+  background: var(--done-soft);
+  color: var(--done);
+}
+.chip.s-voided,
+.chip.s-expired,
+.chip.s-cancelled {
+  background: var(--stop-soft);
+  color: var(--stop);
+}
+.btn.danger {
+  background: var(--stop);
+  color: #fff;
+}
+.btn.danger:hover:not([disabled]) {
+  background: var(--stop);
+  filter: brightness(0.92);
+}
+.linkrow {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.linkbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.linkbar .url {
+  flex: 1 1 200px;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rowbtn {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.rowbtn > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.rowbtn:hover:not([disabled]) {
+  background: var(--panel);
+}
+
+/* .pair sets display, which would override the hidden attribute. */
+.pair[hidden] {
+  display: none;
+}

@@ -11,5 +11,5 @@
     "noEmit": true,
     "isolatedModules": true
   },
-  "include": ["src/ui", "src/features/**/view.ts", "src/features/views.ts"]
+  "include": ["src/ui", "src/features/**/view.ts", "src/features/**/view-*.ts", "src/features/views.ts"]
 }
