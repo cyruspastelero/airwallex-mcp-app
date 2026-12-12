@@ -3,7 +3,7 @@
  * `structuredContent.view`; features register in src/features/views.ts.
  */
 import { views } from "../features/views";
-import { WIDGET_DATA_KEY } from "../shared/protocol";
+import { toolData } from "../shared/protocol";
 import { app, applyHostContext } from "./bridge";
 import { errorBox, mount, title } from "./dom";
 import type { View } from "./view";
@@ -38,8 +38,7 @@ app.ontoolresult = (result) => {
     );
     return;
   }
-  const widgetData = (result._meta as Record<string, unknown> | undefined)?.[WIDGET_DATA_KEY];
-  const payload = (result.structuredContent ?? widgetData ?? {}) as { view?: unknown };
+  const payload = (toolData(result) ?? {}) as { view?: unknown };
   // Results of action tools (called from a button) can also arrive here in
   // some hosts; they carry no `view`, and the view that called them handled them.
   const view = typeof payload.view === "string" ? byId.get(payload.view) : undefined;

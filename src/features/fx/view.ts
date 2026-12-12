@@ -150,9 +150,19 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
       });
       clearInterval(timer);
       for (const el of [sellAmount, sellCurrency, buyCurrency, swap]) el.setAttribute("disabled", "");
+      form.classList.add("settled");
+      rate.textContent = `Converted at ${rate.textContent}`;
       meta.replaceChildren(rate);
       form.querySelector(".hold")?.remove();
-      action.parentElement?.remove();
+      const again = h("button", { type: "button", class: "btn quiet" }, "New conversion");
+      again.addEventListener("click", () =>
+        renderFx(root, {
+          sell_currency: q.sell_currency,
+          buy_currency: q.buy_currency,
+          sell_amount: q.sell_amount,
+        }),
+      );
+      action.replaceWith(again);
       const sold = money(conversion.sell_amount, conversion.sell_currency);
       const got = money(conversion.buy_amount, conversion.buy_currency);
       after.replaceChildren(
@@ -160,6 +170,7 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
           `${statusLabel(conversion.status)}: ${sold} to ${got}`,
           `Reference ${conversion.short_reference_id}`,
         ),
+        h("div", { class: "actions" }, again),
       );
       tellModel(
         `The user converted ${sold} to ${got} in the Airwallex sandbox. Status ${conversion.status}, reference ${conversion.short_reference_id}.`,

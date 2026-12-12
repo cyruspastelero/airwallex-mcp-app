@@ -1,5 +1,5 @@
 import { listRecipients } from "../../server/beneficiaries";
-import { type Feature, result, widgetTool } from "../../server/kit";
+import { type Feature, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { checkInvoice } from "./check";
 import { ReviewInvoiceInput } from "./schema";
 import { type CheckStatus, INVOICE_VIEW, type InvoicePayload, REVIEW_INVOICE_TOOL } from "./types";
@@ -33,11 +33,15 @@ export const invoiceGuard: Feature = {
         const check = checkInvoice(args, await listRecipients(airwallex));
         // Full account numbers stay here: the widget and model get the last 4 only.
         const { iban: _iban, account_number: _account, ...invoice } = args;
-        return result(`${CHECK_SUMMARY[check.status]} The user reviews and decides in the widget.`, {
-          view: INVOICE_VIEW,
-          invoice,
-          check,
-        } satisfies InvoicePayload);
+        // Widget-only data: with it in structuredContent, ChatGPT redraws the comparison as a table.
+        return widgetOnlyResult(
+          `${CHECK_SUMMARY[check.status]} The widget already shows the comparison: reply in one short sentence and do not list the bank details again. The user decides in the widget.`,
+          {
+            view: INVOICE_VIEW,
+            invoice,
+            check,
+          } satisfies InvoicePayload,
+        );
       },
     });
   },
