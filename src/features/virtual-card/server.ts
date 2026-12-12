@@ -1,5 +1,6 @@
 import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { items, num, obj, str } from "../../server/read";
+import { pickCard } from "./pick";
 import { CardIdInput, CreateCardInput, FreezeInput, PurchaseInput, ShowCardInput } from "./schema";
 import {
   CARD_VIEW,
@@ -59,9 +60,7 @@ export const virtualCard: Feature = {
         const cards = items(await airwallex.get("/api/v1/issuing/cards?page_size=50"))
           .map(toCard)
           .filter((c) => USABLE.includes(c.status));
-        const card =
-          (nickname ? cards.find((c) => c.nickname.toLowerCase() === nickname.toLowerCase()) : cards[0]) ??
-          null;
+        const card = pickCard(cards, nickname);
         const text = card
           ? `Showing "${card.nickname}" ending ${card.last4} (${card.status}). You never see its full number or CVV; reply in one short sentence.`
           : "No virtual card yet. The widget offers to create one; reply in one short sentence.";
