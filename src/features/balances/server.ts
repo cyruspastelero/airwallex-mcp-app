@@ -1,4 +1,4 @@
-import { type Feature, widgetOnlyResult, widgetTool } from "../../server/kit";
+import { actionTool, type Feature, result, widgetOnlyResult, widgetTool } from "../../server/kit";
 import { num, obj, str } from "../../server/read";
 import { EmptyInput } from "../../server/validation";
 import { BALANCES_VIEW, type BalanceDto, type BalancesPayload } from "./types";
@@ -34,6 +34,19 @@ export const balances: Feature = {
           ? `The widget above shows the balances for ${held.length} currencies (${held.map((b) => b.currency).join(", ")}). Reply in one short sentence and don't list the amounts; the user can see them. If they later ask about a figure, call show_balances again.`
           : "The widget shows no balances yet.";
         return widgetOnlyResult(text, { view: BALANCES_VIEW, balances: all } satisfies BalancesPayload);
+      },
+    });
+
+    // Refresh button. App-only, so its plain structuredContent never reaches the model, and it
+    // works in hosts that drop `_meta` from results of tools the widget calls.
+    actionTool(server, {
+      name: "refresh_balances",
+      operation: "Refreshing balances",
+      description: "Reload the balances shown in the widget.",
+      input: EmptyInput,
+      async run() {
+        const all = toBalances(await airwallex.get("/api/v1/balances/current"));
+        return result("Balances refreshed.", { balances: all });
       },
     });
   },

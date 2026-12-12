@@ -28,7 +28,7 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
     busy(refresh, "Refreshing…");
     problem.replaceChildren();
     try {
-      const data = await callTool<{ balances: BalanceDto[] }>("show_balances", {});
+      const data = await callTool<{ balances: BalanceDto[] }>("refresh_balances", {});
       renderBalances(root, data.balances);
     } catch (error: unknown) {
       busy(refresh, null);
