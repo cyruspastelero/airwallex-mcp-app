@@ -1,13 +1,8 @@
 import qrcode from "qrcode-generator";
-import type { PaymentLinkDto } from "../../server/schemas";
-import { app, callTool, errorMessage, tellModel } from "../bridge";
-import { busy, errorBox, field, h, money, moneyField, mount, title } from "../dom";
-
-interface LinkPrefill {
-  title?: string;
-  amount?: number;
-  currency?: string;
-}
+import type { View } from "../../ui/view";
+import { PAYMENT_LINK_VIEW, type PaymentLinkDto, type PaymentLinkPayload, type PaymentLinkPrefill } from "./types";
+import { app, callTool, errorMessage, tellModel } from "../../ui/bridge";
+import { busy, errorBox, field, h, money, moneyField, mount, title } from "../../ui/dom";
 
 function usage(): HTMLElement {
   const option = (value: string, text: string, checked: boolean): HTMLElement =>
@@ -21,7 +16,7 @@ function usage(): HTMLElement {
   );
 }
 
-export function renderPaymentLink(root: HTMLElement, prefill: LinkPrefill = {}): void {
+export function renderPaymentLink(root: HTMLElement, prefill: PaymentLinkPrefill = {}): void {
   const create = h("button", { type: "submit", class: "btn" }, "Create link");
   const problem = h("div", {});
   const form = h(
@@ -129,3 +124,8 @@ function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
     note,
   );
 }
+
+export const paymentLinkView: View<PaymentLinkPayload> = {
+  id: PAYMENT_LINK_VIEW,
+  render: (root, payload) => renderPaymentLink(root, payload.prefill),
+};

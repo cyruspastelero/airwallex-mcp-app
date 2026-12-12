@@ -1,18 +1,9 @@
-import type { TransferDto } from "../../server/schemas";
-import type { CheckResult } from "../../server/invoice";
+import type { TransferDto } from "../payout/types";
+import type { View } from "../../ui/view";
+import { type CheckResult, INVOICE_VIEW, type InvoiceFields, type InvoicePayload, REVIEW_INVOICE_TOOL } from "./types";
 import { statusLabel } from "../../shared/format";
-import { app, callTool, errorMessage, tellModel } from "../bridge";
-import { busy, currencySelect, errorBox, h, money, mount, outcome, title } from "../dom";
-
-/** Invoice fields as the model read them (bank identifiers are stripped by the server). */
-export interface InvoiceFields {
-  supplier_name?: string;
-  invoice_number?: string;
-  amount?: number;
-  currency?: string;
-  due_date?: string;
-  bank_name?: string;
-}
+import { app, callTool, errorMessage, tellModel } from "../../ui/bridge";
+import { busy, currencySelect, errorBox, h, money, mount, outcome, title } from "../../ui/dom";
 
 type Step = "Check" | "Review" | "Paid";
 const STEPS: Step[] = ["Check", "Review", "Paid"];
@@ -192,3 +183,13 @@ function renderReview(root: HTMLElement, fields: InvoiceFields, check: CheckResu
     problem,
   );
 }
+
+export const invoiceGuardView: View<InvoicePayload> = {
+  id: INVOICE_VIEW,
+  render: (root, payload) => renderInvoiceResult(root, payload.invoice, payload.check),
+  input: {
+    tool: REVIEW_INVOICE_TOOL,
+    partial: (root, args) => renderInvoiceReading(root, args as InvoiceFields),
+    complete: (root, args) => renderInvoiceChecking(root, args as InvoiceFields),
+  },
+};

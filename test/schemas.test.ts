@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  ConversionInput,
-  PaymentLinkInput,
-  QuoteInput,
-  TransferInput,
-} from "../src/server/schemas";
+import { ConversionInput, QuoteInput } from "../src/features/fx/schema";
+import { PaymentLinkInput } from "../src/features/payment-link/schema";
+import { TransferInput } from "../src/features/payout/schema";
 
 const requestId = "3f1c2b8e-8d1a-4b7e-9a51-6f3c1e2d4a5b";
 

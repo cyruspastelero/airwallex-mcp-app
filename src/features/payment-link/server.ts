@@ -1,0 +1,46 @@
+import { actionTool, type Feature, result, widgetTool } from "../../server/kit";
+import { num, obj, str } from "../../server/read";
+import { PaymentLinkInput, ShowPaymentLinkInput } from "./schema";
+import { PAYMENT_LINK_VIEW, type PaymentLinkDto, type PaymentLinkPayload } from "./types";
+
+export function toPaymentLink(raw: unknown): PaymentLinkDto {
+  const l = obj(raw);
+  return {
+    id: str(l.id),
+    url: str(l.url),
+    title: str(l.title),
+    amount: num(l.amount),
+    currency: str(l.currency),
+    reusable: l.reusable === true,
+  };
+}
+
+export const paymentLink: Feature = {
+  name: "payment-link",
+  register(server, { airwallex }) {
+    widgetTool(server, {
+      name: "show_payment_link_form",
+      title: "Open payment link creator",
+      operation: "Opening the payment link form",
+      description:
+        "Open a form to create an Airwallex sandbox payment link. Pre-fill title, amount and currency if the user gave them. The user creates the link in the form.",
+      input: ShowPaymentLinkInput,
+      run: async (prefill) =>
+        result("Opened the payment link form. The user creates the link there.", {
+          view: PAYMENT_LINK_VIEW,
+          prefill,
+        } satisfies PaymentLinkPayload),
+    });
+
+    actionTool(server, {
+      name: "create_payment_link",
+      operation: "Creating the payment link",
+      description: "Create a fixed-amount payment link.",
+      input: PaymentLinkInput,
+      async run(args) {
+        const link = toPaymentLink(await airwallex.post("/api/v1/pa/payment_links/create", args));
+        return result(`Payment link created: ${link.url}`, { link });
+      },
+    });
+  },
+};

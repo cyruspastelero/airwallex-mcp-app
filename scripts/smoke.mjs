@@ -71,7 +71,11 @@ const html = resource.contents?.[0];
 check("UI resource is an MCP App HTML page", html?.mimeType === "text/html;profile=mcp-app" && html.text.includes("<html"), `${html?.text?.length ?? 0} chars`);
 
 const balances = await rpc("tools/call", { name: "show_balances", arguments: {} });
-check("show_balances returns data", !balances.isError && Array.isArray(balances.structuredContent?.balances), balances.content?.[0]?.text?.slice(0, 120));
+check(
+  "show_balances sends figures to the widget only",
+  !balances.isError && Array.isArray(balances._meta?.["airwallex/widget"]?.balances) && !balances.structuredContent,
+  balances.content?.[0]?.text?.slice(0, 120),
+);
 
 const bens = await rpc("tools/call", { name: "list_beneficiaries", arguments: {} });
 check("list_beneficiaries returns data", !bens.isError, bens.content?.[0]?.text);

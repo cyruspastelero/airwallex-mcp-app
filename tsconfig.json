@@ -11,5 +11,6 @@
     "noEmit": true,
     "isolatedModules": true
   },
-  "include": ["src/server", "src/shared", "src/types.d.ts", "test"]
+  "include": ["src/server", "src/shared", "src/features", "src/types.d.ts", "test"],
+  "exclude": ["src/features/**/view.ts", "src/features/views.ts"]
 }

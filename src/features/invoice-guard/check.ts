@@ -6,6 +6,10 @@
  * identifiers stay in this module; results carry the last 4 characters only.
  */
 
+import type { CheckResult, CheckStatus, InvoiceDetails } from "./types";
+
+export type { CheckResult, CheckStatus, InvoiceDetails };
+
 /** A saved recipient with full bank identifiers. Server-side only. */
 export interface RecipientRecord {
   id: string;
@@ -16,31 +20,6 @@ export interface RecipientRecord {
   bank_name: string;
   iban: string;
   account_number: string;
-}
-
-/** What the model read off the invoice. Any field may be missing. */
-export interface InvoiceDetails {
-  supplier_name: string;
-  iban?: string;
-  account_number?: string;
-}
-
-export type CheckStatus = "match" | "mismatch" | "not_on_invoice" | "unverifiable" | "no_recipient";
-
-export interface CheckResult {
-  status: CheckStatus;
-  recipient?: {
-    id: string;
-    name: string;
-    currency: string;
-    country: string;
-    methods: string[];
-    bank_name: string;
-  };
-  on_file_last4?: string;
-  invoice_last4?: string;
-  /** Which identifier was compared, e.g. "IBAN". */
-  compared?: "IBAN" | "Account number";
 }
 
 const LEGAL_SUFFIXES = new Set([

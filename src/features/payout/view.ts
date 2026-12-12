@@ -1,15 +1,8 @@
-import type { BeneficiaryDto, TransferDto } from "../../server/schemas";
-import { MAX_TRANSFER_AMOUNT, TRANSFER_REASONS } from "../../shared/constants";
+import type { View } from "../../ui/view";
+import { type BeneficiaryDto, MAX_TRANSFER_AMOUNT, PAYOUT_VIEW, type PayoutPayload, type PayoutPrefill, TRANSFER_REASONS, type TransferDto } from "./types";
 import { statusLabel } from "../../shared/format";
-import { callTool, errorMessage, tellModel } from "../bridge";
-import { busy, currencySelect, errorBox, field, h, money, moneyField, mount, outcome, title } from "../dom";
-
-interface TransferPrefill {
-  beneficiary_name?: string;
-  transfer_amount?: number;
-  transfer_currency?: string;
-  reference?: string;
-}
+import { callTool, errorMessage, tellModel } from "../../ui/bridge";
+import { busy, currencySelect, errorBox, field, h, money, moneyField, mount, outcome, title } from "../../ui/dom";
 
 interface TransferArgs {
   [key: string]: unknown;
@@ -42,7 +35,7 @@ const reasonLabel = (r: string): string => {
 
 const methodLabel = (m: string): string => (m === "SWIFT" ? "SWIFT (international)" : "Local bank transfer");
 
-export async function renderTransfer(root: HTMLElement, prefill: TransferPrefill = {}): Promise<void> {
+export async function renderTransfer(root: HTMLElement, prefill: PayoutPrefill = {}): Promise<void> {
   mount(root, title("Send money"), h("p", { class: "hint" }, "Loading saved recipients…"));
   let beneficiaries: BeneficiaryDto[];
   try {
@@ -166,3 +159,8 @@ function renderReview(root: HTMLElement, beneficiaries: BeneficiaryDto[], b: Ben
 
   mount(root, title("Send money"), steps("Review"), receipt(b, args), h("div", { class: "actions" }, send, back), problem);
 }
+
+export const payoutView: View<PayoutPayload> = {
+  id: PAYOUT_VIEW,
+  render: (root, payload) => renderTransfer(root, payload.prefill),
+};

@@ -1,66 +1,47 @@
-import type { BalanceDto } from "../server/schemas";
+/**
+ * Widget entry. Routes each tool result to the feature view named by
+ * `structuredContent.view`; features register in src/features/views.ts.
+ */
+import { views } from "../features/views";
+import { WIDGET_DATA_KEY } from "../shared/protocol";
 import { app, applyHostContext } from "./bridge";
 import { errorBox, mount, title } from "./dom";
-import { renderBalances } from "./views/balances";
-import { renderFx } from "./views/fx";
-import { type InvoiceFields, renderInvoiceChecking, renderInvoiceReading, renderInvoiceResult } from "./views/invoice";
-import type { CheckResult } from "../server/invoice";
-import { renderPaymentLink } from "./views/payment-link";
-import { renderTransfer } from "./views/transfer";
+import type { View } from "./view";
 
-const root = document.getElementById("root")!;
+const root = document.getElementById("root");
+if (!root) throw new Error("Widget markup is missing #root");
 
-interface ViewPayload {
-  view?: string;
-  balances?: BalanceDto[];
-  prefill?: Record<string, unknown>;
-  invoice?: InvoiceFields;
-  check?: CheckResult;
+const byId = new Map<string, View<unknown>>(views.map((v) => [v.id, v as View<unknown>]));
+
+/** The view that streams input for the tool this widget was opened by, if any. */
+function streamingView(): View<unknown> | undefined {
+  const tool = app.getHostContext()?.toolInfo?.tool.name;
+  return tool ? views.find((v) => v.input?.tool === tool) as View<unknown> | undefined : undefined;
 }
 
-function render(payload: ViewPayload): void {
-  const prefill = payload.prefill ?? {};
-  switch (payload.view) {
-    case "balances":
-      renderBalances(root, payload.balances ?? []);
-      return;
-    case "fx":
-      renderFx(root, prefill);
-      return;
-    case "payment_link":
-      renderPaymentLink(root, prefill);
-      return;
-    case "transfer":
-      void renderTransfer(root, prefill);
-      return;
-    case "invoice":
-      if (payload.invoice && payload.check) renderInvoiceResult(root, payload.invoice, payload.check);
-      return;
-    default:
-      // Results of app-only tools (called from a button) also arrive here in
-      // some hosts; the view that made the call already handled them.
-      return;
-  }
-}
+// Handlers go on before connect() so the first notification isn't missed.
+app.ontoolinputpartial = ({ arguments: args }) => {
+  if (args) streamingView()?.input?.partial?.(root, args);
+};
 
-// Handlers go on before connect() so the first tool result isn't missed.
+app.ontoolinput = ({ arguments: args }) => {
+  if (args) streamingView()?.input?.complete?.(root, args);
+};
+
 app.ontoolresult = (result) => {
   if (result.isError) {
     const text = result.content?.find((c) => c.type === "text");
-    mount(root, title("Airwallex"), errorBox(text && "text" in text ? String(text.text) : "The tool failed"));
+    mount(root, title("Something went wrong"), errorBox(text && "text" in text ? String(text.text) : "The tool failed"));
     return;
   }
-  render((result.structuredContent ?? {}) as ViewPayload);
+  const widgetData = (result._meta as Record<string, unknown> | undefined)?.[WIDGET_DATA_KEY];
+  const payload = (result.structuredContent ?? widgetData ?? {}) as { view?: unknown };
+  // Results of action tools (called from a button) can also arrive here in
+  // some hosts; they carry no `view`, and the view that called them handled them.
+  const view = typeof payload.view === "string" ? byId.get(payload.view) : undefined;
+  void view?.render(root, payload);
 };
-// Invoice Guard streams: fields appear while the model is still writing the call.
-const isInvoice = (args: Record<string, unknown> | undefined): args is InvoiceFields & Record<string, unknown> =>
-  Boolean(args && "supplier_name" in args);
-app.ontoolinputpartial = ({ arguments: args }) => {
-  if (isInvoice(args)) renderInvoiceReading(root, args);
-};
-app.ontoolinput = ({ arguments: args }) => {
-  if (isInvoice(args)) renderInvoiceChecking(root, args);
-};
+
 app.onhostcontextchanged = (ctx) => applyHostContext(ctx);
 
 await app.connect();

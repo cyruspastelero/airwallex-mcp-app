@@ -1,13 +1,8 @@
-import type { ConversionDto, QuoteDto } from "../../server/schemas";
+import type { View } from "../../ui/view";
+import { type ConversionDto, FX_VIEW, type FxPayload, type FxPrefill, type QuoteDto } from "./types";
 import { rateLabel, statusLabel } from "../../shared/format";
-import { callTool, errorMessage, tellModel } from "../bridge";
-import { busy, currencySelect, errorBox, field, figure, h, money, mount, outcome, title } from "../dom";
-
-interface FxPrefill {
-  sell_currency?: string;
-  buy_currency?: string;
-  sell_amount?: number;
-}
+import { callTool, errorMessage, tellModel } from "../../ui/bridge";
+import { busy, currencySelect, errorBox, field, figure, h, money, mount, outcome, title } from "../../ui/dom";
 
 const HOLD_MS = 15 * 60_000;
 
@@ -73,6 +68,10 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
     action.textContent = `Convert ${money(q.sell_amount, q.sell_currency)} to ${money(q.buy_amount, q.buy_currency)}`;
     const ends = Date.parse(q.valid_to_at) || Date.now() + HOLD_MS;
     const tick = (): void => {
+      if (!form.isConnected) {
+        clearInterval(timer);
+        return;
+      }
       const left = Math.max(0, ends - Date.now());
       const s = Math.round(left / 1000);
       clock.textContent = left > 0 ? `Rate held ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "Rate expired";
@@ -145,3 +144,8 @@ export function renderFx(root: HTMLElement, prefill: FxPrefill = {}): void {
 
   mount(root, title("Convert currency"), form);
 }
+
+export const fxView: View<FxPayload> = {
+  id: FX_VIEW,
+  render: (root, payload) => renderFx(root, payload.prefill),
+};

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInvoice, type RecipientRecord } from "../src/server/invoice";
+import { checkInvoice, type RecipientRecord } from "../src/features/invoice-guard/check";
 
 const onFile: RecipientRecord[] = [
   {

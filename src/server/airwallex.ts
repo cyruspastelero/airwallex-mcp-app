@@ -9,6 +9,9 @@ export const SANDBOX_BASE_URL = "https://api.sandbox.airwallex.com";
 /** Log in again this long before the token's stated expiry. */
 const REFRESH_MARGIN_MS = 60_000;
 
+/** Give up on any single Airwallex call after this long. */
+const REQUEST_TIMEOUT_MS = 20_000;
+
 export interface AirwallexCredentials {
   clientId: string;
   apiKey: string;
@@ -33,6 +36,7 @@ async function login(credentials: AirwallexCredentials): Promise<Session> {
       "x-client-id": credentials.clientId,
       "x-api-key": credentials.apiKey,
     },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Airwallex sandbox login failed (${res.status})`);
 
@@ -58,6 +62,8 @@ async function errorDetail(res: Response): Promise<string> {
 
 export class AirwallexClient {
   #session: Session | null = null;
+  /** A login in progress, shared so concurrent requests don't each log in. */
+  #pending: Promise<Session> | null = null;
 
   constructor(private readonly credentials: AirwallexCredentials) {}
 
@@ -65,7 +71,10 @@ export class AirwallexClient {
     if (this.#session && this.#session.expiresAt - REFRESH_MARGIN_MS > Date.now()) {
       return this.#session.token;
     }
-    this.#session = await login(this.credentials);
+    this.#pending ??= login(this.credentials).finally(() => {
+      this.#pending = null;
+    });
+    this.#session = await this.#pending;
     return this.#session.token;
   }
 
@@ -78,6 +87,7 @@ export class AirwallexClient {
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) {
       throw new Error(`Airwallex ${method} ${path} failed (${res.status})${await errorDetail(res)}`);

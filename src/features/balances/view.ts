@@ -1,6 +1,7 @@
-import type { BalanceDto } from "../../server/schemas";
-import { callTool, errorMessage } from "../bridge";
-import { busy, currencyName, errorBox, figure, flag, h, mount, timeNow, title } from "../dom";
+import type { View } from "../../ui/view";
+import { BALANCES_VIEW, type BalanceDto, type BalancesPayload } from "./types";
+import { callTool, errorMessage } from "../../ui/bridge";
+import { busy, currencyName, errorBox, figure, flag, h, mount, timeNow, title } from "../../ui/dom";
 
 function row(b: BalanceDto): HTMLElement {
   return h(
@@ -53,3 +54,8 @@ export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void 
     problem,
   );
 }
+
+export const balancesView: View<BalancesPayload> = {
+  id: BALANCES_VIEW,
+  render: (root, payload) => renderBalances(root, payload.balances),
+};
