@@ -126,3 +126,14 @@ select.code { width: auto; min-height: 36px; padding: 4px 8px; border-radius: 8p
   .outcome { animation: rise 260ms ease-out; }
   @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
 }
+
+/* ---- Invoice Guard ---- */
+.check { margin-top: 14px; color: var(--ink-2); font-size: 14px; }
+.check.ok::before { content: "✓"; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--done); color: var(--paper); font-size: 12px; font-weight: 700; }
+.alarm { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--stop); border-radius: var(--r-panel); }
+.alarm > strong { color: var(--stop); font-weight: 600; }
+.alarm > p { margin-top: 10px; color: var(--ink-2); font-size: 13px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border: 1px solid var(--rule); border-radius: var(--r-field); }
+.compare .side { padding: 10px 12px; }
+.compare .side + .side { border-left: 1px solid var(--rule); background: color-mix(in srgb, var(--stop) 7%, transparent); }
+.compare .acct { margin: 2px 0; font-size: 17px; font-weight: 600; }

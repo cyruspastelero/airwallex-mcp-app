@@ -12,6 +12,7 @@ import type {
   QuoteDto,
   TransferDto,
 } from "./schemas";
+import type { RecipientRecord } from "./invoice";
 
 type Raw = Record<string, unknown>;
 
@@ -112,4 +113,24 @@ export function toTransfer(raw: unknown): TransferDto {
     source_currency: str(t.source_currency),
     fee: num(t.fee_amount) || num(t.fee),
   };
+}
+
+/** Saved recipients with full bank identifiers, for the server-side Invoice Guard check only. */
+export function toRecipientRecords(raw: unknown): RecipientRecord[] {
+  const items = Array.isArray(obj(raw).items) ? (obj(raw).items as unknown[]) : [];
+  return items.map(obj).map((item) => {
+    const b = obj(item.beneficiary);
+    const bank = obj(b.bank_details);
+    const methods = Array.isArray(item.transfer_methods) ? item.transfer_methods.map(str).filter(Boolean) : [];
+    return {
+      id: str(item.id) || str(item.beneficiary_id),
+      name: str(item.nickname) || beneficiaryName(b, bank),
+      currency: str(bank.account_currency),
+      country: str(bank.bank_country_code),
+      methods,
+      bank_name: str(bank.bank_name),
+      iban: str(bank.iban),
+      account_number: str(bank.account_number),
+    };
+  });
 }

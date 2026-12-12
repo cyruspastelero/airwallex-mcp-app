@@ -5,7 +5,9 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { AirwallexClient } from "./airwallex";
+import { checkInvoice } from "./invoice";
 import {
+  toRecipientRecords,
   toBalances,
   toBeneficiaries,
   toConversion,
@@ -18,6 +20,7 @@ import {
   EmptyInput,
   PaymentLinkInput,
   QuoteInput,
+  ReviewInvoiceInput,
   ShowFxInput,
   ShowPaymentLinkInput,
   ShowTransferInput,
@@ -26,7 +29,7 @@ import {
 
 export const UI_URI = "ui://airwallex/app.html";
 
-type View = "balances" | "fx" | "payment_link" | "transfer";
+type View = "balances" | "fx" | "payment_link" | "transfer" | "invoice";
 
 interface ToolResult {
   [key: string]: unknown;
@@ -137,6 +140,41 @@ function registerWidgets(server: McpServer, airwallex: AirwallexClient): void {
   );
 }
 
+const CHECK_SUMMARY: Record<string, string> = {
+  match: "The invoice's bank details match the saved recipient.",
+  mismatch:
+    "WARNING: the invoice's bank details DIFFER from the saved recipient. This is a common invoice-fraud pattern. Do not suggest paying to the new details; the widget only allows paying the account on file or holding the payment.",
+  not_on_invoice: "The invoice shows no bank details; the widget will pay the account on file.",
+  unverifiable: "The invoice's bank details can't be compared with the saved recipient's format.",
+  no_recipient: "No saved recipient matches this supplier, so the widget will not pay it.",
+};
+
+function registerInvoiceGuard(server: McpServer, airwallex: AirwallexClient): void {
+  registerAppTool(
+    server,
+    "review_invoice_payment",
+    {
+      title: "Review an invoice payment",
+      description:
+        "Use when the user pastes or attaches a supplier invoice and wants to pay it. Read the fields off the invoice and pass them exactly as printed, including any IBAN or account number. The widget checks the bank details against the saved Airwallex recipient and lets the user pay only after review. This tool never moves money.",
+      inputSchema: ReviewInvoiceInput,
+      annotations: { readOnlyHint: true },
+      _meta: modelMeta,
+    },
+    (args) =>
+      attempt("Checking the invoice", async () => {
+        const recipients = toRecipientRecords(await airwallex.get("/api/v1/beneficiaries?page_size=100"));
+        const check = checkInvoice(args, recipients);
+        const { iban: _iban, account_number: _account, ...invoice } = args;
+        return result(`${CHECK_SUMMARY[check.status]} The user reviews and decides in the widget.`, {
+          view: "invoice" satisfies View,
+          invoice,
+          check,
+        });
+      }),
+  );
+}
+
 function registerActions(server: McpServer, airwallex: AirwallexClient): void {
   registerAppTool(
     server,
@@ -226,6 +264,7 @@ export function createServer(airwallex: AirwallexClient, appHtml: string): McpSe
   const server = new McpServer({ name: "airwallex-sandbox-apps", version: "0.1.0" });
 
   registerWidgets(server, airwallex);
+  registerInvoiceGuard(server, airwallex);
   registerActions(server, airwallex);
 
   registerAppResource(
