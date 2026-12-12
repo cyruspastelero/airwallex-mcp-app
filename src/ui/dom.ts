@@ -37,6 +37,17 @@ export const currencyName = (code: string): string => {
   }
 };
 
+/** Country flag for a currency, as a round chip. Falls back to letters where emoji flags don't render. */
+export function flagEmoji(currency: string): string {
+  const region = currency === "EUR" ? "EU" : currency.slice(0, 2);
+  if (!/^[A-Z]{2}$/.test(region)) return "";
+  return String.fromCodePoint(...[...region].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
+export function flag(currency: string): HTMLElement {
+  return h("span", { class: "flag", "aria-hidden": "true" }, flagEmoji(currency));
+}
+
 /** "$10,000,221.56" */
 export function money(amount: number, currency: string): string {
   try {
@@ -95,7 +106,7 @@ export function currencySelect(name: string, selected: string, label: string, cl
   return h(
     "select",
     { name, required: true, class: className || undefined, "aria-label": label },
-    ...options.map((c) => h("option", { value: c, selected: c === selected }, c)),
+    ...options.map((c) => h("option", { value: c, selected: c === selected }, `${flagEmoji(c)} ${c}`)),
   );
 }
 

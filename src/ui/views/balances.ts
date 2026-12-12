@@ -1,16 +1,17 @@
 import type { BalanceDto } from "../../server/schemas";
 import { callTool, errorMessage } from "../bridge";
-import { busy, currencyName, errorBox, figure, h, mount, timeNow, title } from "../dom";
+import { busy, currencyName, errorBox, figure, flag, h, mount, timeNow, title } from "../dom";
 
 function row(b: BalanceDto): HTMLElement {
   return h(
     "li",
-    {},
+    { class: "currency" },
+    flag(b.currency),
     h("span", { class: "code" }, b.currency),
     h(
       "span",
       { class: "value num" },
-      figure(b.available, b.currency),
+      `${figure(b.available, b.currency)} ${b.currency}`,
       b.pending !== 0 ? h("small", {}, `${figure(b.pending, b.currency)} pending`) : null,
     ),
     h("span", { class: "name" }, currencyName(b.currency)),

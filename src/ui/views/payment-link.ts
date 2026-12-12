@@ -68,20 +68,41 @@ function qrImage(url: string): HTMLElement {
   return h("img", { class: "qr", src: qr.createDataURL(4, 0), alt: "QR code for the payment link" });
 }
 
+/** Clipboard API first, then the older copy command on the selected field. */
+async function copyText(text: string, field: HTMLInputElement): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    field.focus();
+    field.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+}
+
 function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
   const copy = h("button", { type: "button", class: "btn" }, "Copy link");
   const open = h("button", { type: "button", class: "btn quiet" }, "Open checkout");
   const note = h("p", { class: "hint", role: "status" });
 
+  const url = h("input", { class: "url", type: "text", readonly: true, value: link.url, "aria-label": "Payment link" });
+  url.addEventListener("focus", () => url.select());
+
   copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(link.url);
+    note.textContent = "";
+    if (await copyText(link.url, url)) {
       copy.textContent = "Copied";
       setTimeout(() => (copy.textContent = "Copy link"), 2000);
-    } catch {
-      // Some hosts block clipboard access inside the widget frame.
-      note.textContent = "Couldn't copy here. Select the link above and copy it.";
+      return;
     }
+    // This host blocks the clipboard in the widget frame: leave the link selected for a keyboard copy.
+    url.focus();
+    url.select();
+    note.textContent = `Link selected. Press ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘C" : "Ctrl+C"} to copy it.`;
   });
   open.addEventListener("click", () => {
     app.openLink({ url: link.url }).catch(() => {
@@ -98,8 +119,8 @@ function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
       h(
         "div",
         { class: "fields" },
-        h("p", { class: "num", style: "font-size:28px;font-weight:600;letter-spacing:-0.02em" }, money(link.amount, link.currency)),
-        h("p", { class: "url" }, link.url),
+        h("p", { class: "num", style: "font-size:30px;font-weight:700;letter-spacing:-0.01em" }, money(link.amount, link.currency)),
+        url,
         h("p", { class: "hint" }, link.reusable ? "Reusable. Anyone with the link can pay." : "Can be paid once."),
       ),
       qrImage(link.url),

@@ -149,6 +149,9 @@ const CHECK_SUMMARY: Record<string, string> = {
   no_recipient: "No saved recipient matches this supplier, so the widget will not pay it.",
 };
 
+/** Ask the host to allow clipboard writes in the widget frame ("Copy link"). */
+const widgetMeta = { ui: { permissions: { clipboardWrite: {} } } };
+
 function registerInvoiceGuard(server: McpServer, airwallex: AirwallexClient): void {
   registerAppTool(
     server,
@@ -271,9 +274,9 @@ export function createServer(airwallex: AirwallexClient, appHtml: string): McpSe
     server,
     "Airwallex sandbox widgets",
     UI_URI,
-    { mimeType: RESOURCE_MIME_TYPE },
+    { mimeType: RESOURCE_MIME_TYPE, _meta: widgetMeta },
     async () => ({
-      contents: [{ uri: UI_URI, mimeType: RESOURCE_MIME_TYPE, text: appHtml }],
+      contents: [{ uri: UI_URI, mimeType: RESOURCE_MIME_TYPE, text: appHtml, _meta: widgetMeta }],
     }),
   );
 

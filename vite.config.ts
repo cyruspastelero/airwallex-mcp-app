@@ -9,6 +9,7 @@ export default defineConfig({
   build: {
     outDir: "../../dist/ui",
     emptyOutDir: true,
+    assetsInlineLimit: 100_000, // inline the font as a data URL: hosts block external fetches
     rollupOptions: { input: "src/ui/app.html" },
   },
 });
