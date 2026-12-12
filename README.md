@@ -34,6 +34,7 @@ check it and click. The model can open widgets, but only your click moves money.
 
 A new payment link also waits for payment: pay it on the checkout page with the
 sandbox test card `4035 5010 0000 0008`, and the widget switches to **Paid**.
+There's no webhook: the widget checks the link every 4 seconds while it's open.
 
 <p align="center">
   <img src="docs/images/fx.png" width="400" alt="FX widget with a held rate and a Convert button">
@@ -58,6 +59,29 @@ A web form can move money safely but can't read your chat. These widgets do both
 - **Some data stays out of the chat.** Card numbers go from a button-only tool
   straight to the widget, and balances and charts reach the widget without being
   repeated in the model's reply.
+
+## How it works
+
+```mermaid
+flowchart LR
+  You((You)) -- "pay this invoice" --> Model
+  subgraph Host["Claude or ChatGPT"]
+    Model
+    Widget["Widget iframe"]
+  end
+  Model -- "read-only tool:<br/>open widget, pre-filled" --> Worker
+  Widget -- "button-only tool:<br/>your click" --> Worker
+  Worker["Cloudflare Worker<br/>MCP server"] --> AWX["Airwallex sandbox API"]
+  Worker -- "one HTML bundle" --> Widget
+```
+
+- **One Worker, one widget bundle.** The Worker is a stateless MCP server. Every widget lives in
+  one HTML file that Vite builds with fonts inlined, so it makes no requests of its own.
+- **The model opens, you confirm.** The 16 tools the model sees are read-only. The other 49,
+  every write among them, are app-only: only the widget can call them, from a button.
+- **The server doesn't trust the host.** The sandbox host is hardcoded, every input goes through
+  zod, writes carry an idempotency key, and a transfer is capped at 10,000.
+- **One folder per widget.** `src/features/<name>/` holds its tools, schemas, types and view.
 
 ## Run your own
 
@@ -86,7 +110,7 @@ npm run deploy
 ```
 
 Your connector URL is `https://airwallex-mcp-app.<your-subdomain>.workers.dev/mcp/<MCP_PATH_SECRET>`.
-Treat it like a password.
+Treat it like a password: anyone with it can use your sandbox account.
 
 ### Connect
 
@@ -98,7 +122,8 @@ Then try it: paste [`demo/invoice-changed-bank.txt`](demo/invoice-changed-bank.t
 into the chat and say "pay this".
 
 After you deploy a change, hosts may keep showing the old widget. Refresh the
-connector or start a new chat.
+connector or start a new chat. More commands, tests and CI are in
+[docs/development.md](docs/development.md).
 
 ## Add your own widget
 
@@ -110,44 +135,17 @@ This creates `src/features/global-accounts/` with a working widget, a tool the
 model calls to open it, and a button-only tool for the widget, and registers both.
 [docs/adding-a-widget.md](docs/adding-a-widget.md) walks through the rest.
 
-## How it's built
+## Documentation
 
-```
-src/
-  features/              one folder per widget
-    <name>/types.ts        view id, payload and DTO types (shared, no imports)
-    <name>/schema.ts       zod inputs
-    <name>/server.ts       tools + response mapping
-    <name>/view.ts         the widget
-    server.ts, views.ts    the two registries
-  server/                Worker: access gate, MCP server, Airwallex client, tool kit
-  ui/                    widget shell: router, host bridge, DOM helpers, styles
-  shared/                code both sides use
-scripts/                 smoke test, demo seed, feature scaffold
-test/                    unit tests + an in-process MCP test
-```
-
-- **One Worker, one widget bundle.** Vite builds every view into a single HTML file
-  (fonts inlined, no external requests). The Worker serves it as the
-  `ui://airwallex/app-<hash>.html` resource (the hash changes with every build, so hosts that cache widgets pick up new ones), and each tool result names the view to draw.
-- **Stateless MCP** over Streamable HTTP, using `createMcpHandler` from the MCP
-  TypeScript SDK.
-- **Safety model:** see [SECURITY.md](SECURITY.md). In short: sandbox host
-  hardcoded, writes app-only, zod on every input, idempotent writes, a 10,000 cap
-  per transfer, and full account numbers kept on the server.
-
-## Scripts
-
-| Command | Does |
+| Page | What it covers |
 |---|---|
-| `npm run dev` | build the widget, run the Worker locally on :8787 |
-| `npm run check` | format check, lint, typecheck, tests, widget build (what CI runs) |
-| `npm run format` | fix formatting and import order |
-| `npm run deploy` | build and deploy to Cloudflare |
-| `npm run smoke -- <url> <secret>` | read-only check of a running server |
-| `npm run seed` | create the demo supplier in your sandbox |
-| `npm run new:feature -- <name>` | scaffold a widget |
-| `npm run secret` | print a random path secret |
+| [Architecture](docs/architecture.md) | The request flow, the Worker, the MCP server and the widget bundle |
+| [Tools and safety](docs/tools-and-safety.md) | Widget tools vs action tools, and who enforces what |
+| [Widget runtime](docs/widget-runtime.md) | Routing, streaming input, talking to the host, polling |
+| [Widget reference](docs/widgets.md) | Every widget, its tools and its Airwallex endpoints |
+| [Hosts](docs/hosts.md) | Claude, ChatGPT and local testing, and the quirks we handle |
+| [Development](docs/development.md) | Config, commands, tests, CI, deploy, logs |
+| [Adding a widget](docs/adding-a-widget.md) | A step-by-step guide to a new feature |
 
 ## Limits
 
