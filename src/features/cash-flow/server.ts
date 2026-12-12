@@ -77,7 +77,7 @@ export const cashFlow: Feature = {
         const moneyIn = data.entries.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0);
         const moneyOut = data.entries.filter((e) => e.amount < 0).reduce((s, e) => s - e.amount, 0);
         return widgetOnlyResult(
-          `Charted ${data.entries.length} ${currency} entries over ${range}: ${moneyIn.toFixed(2)} in, ${moneyOut.toFixed(2)} out. The chart shows the detail; reply in one short sentence.`,
+          `Charted ${data.entries.length} ${currency} entries over ${range}: ${moneyIn.toFixed(2)} in, ${moneyOut.toFixed(2)} out. The chart already shows these totals: reply in one short sentence and do not repeat the numbers or draw a table.`,
           { ...data },
         );
       },

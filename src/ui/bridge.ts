@@ -118,6 +118,17 @@ export function poll(
 }
 
 /** Ask the model something on the person's behalf, as if they had typed it. */
+/** ChatGPT's own widget API. Only the part used here. */
+interface OpenAiWidgetApi {
+  sendFollowUpMessage?: (args: { prompt: string }) => Promise<void>;
+}
+
 export async function askModel(text: string): Promise<void> {
+  // ChatGPT accepts the MCP Apps ui/message request but posts nothing; its own API does.
+  const openai = (window as unknown as { openai?: OpenAiWidgetApi }).openai;
+  if (openai?.sendFollowUpMessage) {
+    await openai.sendFollowUpMessage({ prompt: text });
+    return;
+  }
   await app.sendMessage({ role: "user", content: [{ type: "text", text }] });
 }

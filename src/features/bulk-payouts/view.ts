@@ -159,7 +159,7 @@ function renderBatch(root: HTMLElement, rows: BulkRow[]): void {
       }
     }
     pay.remove();
-    summary.textContent = `Sent ${sent} of ${batch.length}. Rows that need attention were not paid.`;
+    summary.textContent = `Sent ${sent} of ${batch.length}.${rows.some((r) => r.problem) ? " Rows that need attention were not paid." : ""}`;
     tellModel(
       `The user paid ${sent} of ${rows.length} rows from the batch in the Airwallex sandbox (${totalsLabel(batch)}).`,
     );
