@@ -86,7 +86,11 @@ function detail(b: Bucket | undefined, currency: string, range: CashFlowRange): 
     askModel(
       `In my Airwallex sandbox ${currency} balance, ${range === "24h" ? "at" : "on"} ${b.label} there were ${b.entries.length} entries (${money(b.moneyIn, currency)} in, ${money(b.moneyOut, currency)} out):\n${lines}\nWhat stands out, and is anything unusual?`,
     ).catch(() => {
-      ask.textContent = "This app can't send messages";
+      // ChatGPT refuses new messages while it is still replying; let the user try again.
+      ask.textContent = "Couldn't send. Try again";
+      setTimeout(() => {
+        ask.textContent = "Ask about this";
+      }, 4000);
     });
   });
   return h(
