@@ -70,8 +70,12 @@ function registerWidgets(server: McpServer, airwallex: AirwallexClient): void {
     () =>
       attempt("Loading balances", async () => {
         const balances = toBalances(await airwallex.get("/api/v1/balances/current"));
-        const summary = balances.map((b) => `${b.currency} ${b.available}`).join(", ");
-        return result(`Sandbox balances (available): ${summary || "none"}`, {
+        const held = balances.filter((b) => b.total !== 0);
+        const top = held.slice(0, 3).map((b) => `${b.currency} ${b.available}`).join(", ");
+        const text = held.length
+          ? `The widget is showing ${held.length} currencies with a balance (largest: ${top}). Don't repeat them as a table; answer follow-up questions from these figures.`
+          : "The widget shows no balances yet.";
+        return result(text, {
           view: "balances" satisfies View,
           balances,
         });

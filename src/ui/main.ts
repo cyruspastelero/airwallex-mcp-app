@@ -1,6 +1,6 @@
 import type { BalanceDto } from "../server/schemas";
 import { app, applyHostContext } from "./bridge";
-import { errorBox, header, mount } from "./dom";
+import { errorBox, mount, title } from "./dom";
 import { renderBalances } from "./views/balances";
 import { renderFx } from "./views/fx";
 import { renderPaymentLink } from "./views/payment-link";
@@ -40,7 +40,7 @@ function render(payload: ViewPayload): void {
 app.ontoolresult = (result) => {
   if (result.isError) {
     const text = result.content?.find((c) => c.type === "text");
-    mount(root, header("Airwallex sandbox"), errorBox(text && "text" in text ? String(text.text) : "The tool failed"));
+    mount(root, title("Airwallex"), errorBox(text && "text" in text ? String(text.text) : "The tool failed"));
     return;
   }
   render((result.structuredContent ?? {}) as ViewPayload);

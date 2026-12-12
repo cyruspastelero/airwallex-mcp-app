@@ -1,56 +1,54 @@
 import type { BalanceDto } from "../../server/schemas";
 import { callTool, errorMessage } from "../bridge";
-import { errorBox, h, header, money, mount } from "../dom";
+import { busy, currencyName, errorBox, figure, h, mount, timeNow, title } from "../dom";
+
+function row(b: BalanceDto): HTMLElement {
+  return h(
+    "li",
+    {},
+    h("span", { class: "code" }, b.currency),
+    h(
+      "span",
+      { class: "value num" },
+      figure(b.available, b.currency),
+      b.pending !== 0 ? h("small", {}, `${figure(b.pending, b.currency)} pending`) : null,
+    ),
+    h("span", { class: "name" }, currencyName(b.currency)),
+  );
+}
 
 export function renderBalances(root: HTMLElement, balances: BalanceDto[]): void {
-  const refresh = h("button", { type: "button", class: "secondary" }, "Refresh");
+  const refresh = h("button", { type: "button", class: "btn link" }, "Refresh");
+  const updated = h("span", {}, `Updated ${timeNow()}`);
+  const problem = h("div", {});
+
   refresh.addEventListener("click", async () => {
-    refresh.setAttribute("disabled", "");
-    refresh.textContent = "Refreshing…";
+    busy(refresh, "Refreshing…");
+    problem.replaceChildren();
     try {
       const data = await callTool<{ balances: BalanceDto[] }>("show_balances", {});
       renderBalances(root, data.balances);
     } catch (error: unknown) {
-      root.append(errorBox(errorMessage(error)));
-      refresh.removeAttribute("disabled");
-      refresh.textContent = "Refresh";
+      busy(refresh, null);
+      problem.replaceChildren(errorBox(`Couldn't refresh. ${errorMessage(error)}`));
     }
   });
 
-  const nonZero = balances.filter((b) => b.total !== 0 || b.pending !== 0);
-  const shown = nonZero.length > 0 ? nonZero : balances;
+  const held = balances.filter((b) => b.total !== 0 || b.pending !== 0);
+  const empty = balances.length - held.length;
 
-  const cards =
-    shown.length === 0
-      ? h("p", { class: "muted" }, "No balances yet. Add funds in the sandbox to see them here.")
-      : h(
-          "div",
-          { class: "grid" },
-          ...shown.map((b) =>
-            h(
-              "article",
-              { class: "card" },
-              h("p", { class: "label" }, b.currency),
-              h("p", { class: "amount" }, money(b.available, b.currency)),
-              h(
-                "p",
-                { class: "muted small" },
-                `Pending ${money(b.pending, b.currency)} · Total ${money(b.total, b.currency)}`,
-              ),
-            ),
-          ),
-        );
+  const body =
+    held.length === 0
+      ? h("p", { class: "hint" }, "No money in this account yet. Add funds in the Airwallex sandbox, then refresh.")
+      : h("ul", { class: "ledger", "aria-label": "Available balance per currency" }, ...held.map(row));
 
-  const hidden = balances.length - shown.length;
   mount(
     root,
-    header("Wallet balances", "Available now, per currency"),
-    cards,
-    h(
-      "footer",
-      { class: "row" },
-      h("span", { class: "muted small" }, hidden > 0 ? `${hidden} empty currencies hidden` : ""),
-      refresh,
-    ),
+    title("Available balances", updated, refresh),
+    body,
+    empty > 0
+      ? h("p", { class: "foot" }, `${empty} other ${empty === 1 ? "currency has" : "currencies have"} no balance.`)
+      : null,
+    problem,
   );
 }

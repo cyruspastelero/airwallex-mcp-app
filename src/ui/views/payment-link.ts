@@ -1,7 +1,7 @@
 import qrcode from "qrcode-generator";
 import type { PaymentLinkDto } from "../../server/schemas";
-import { app, callTool, errorMessage } from "../bridge";
-import { currencySelect, errorBox, field, h, header, money, mount } from "../dom";
+import { app, callTool, errorMessage, tellModel } from "../bridge";
+import { busy, errorBox, field, h, money, moneyField, mount, title } from "../dom";
 
 interface LinkPrefill {
   title?: string;
@@ -9,108 +9,102 @@ interface LinkPrefill {
   currency?: string;
 }
 
+function usage(): HTMLElement {
+  const option = (value: string, text: string, checked: boolean): HTMLElement =>
+    h("label", {}, h("input", { type: "radio", name: "usage", value, checked }), h("span", {}, text));
+  return h(
+    "fieldset",
+    { class: "toggle", style: "border:0;margin:0;min-width:0" },
+    h("legend", { class: "sr-only" }, "How many times can it be paid?"),
+    option("once", "Paid once", true),
+    option("reusable", "Reusable", false),
+  );
+}
+
 export function renderPaymentLink(root: HTMLElement, prefill: LinkPrefill = {}): void {
+  const create = h("button", { type: "submit", class: "btn" }, "Create link");
+  const problem = h("div", {});
   const form = h(
     "form",
-    { class: "stack" },
+    { class: "fields" },
     h(
       "label",
       {},
-      "Title",
-      h("input", {
-        name: "title",
-        required: true,
-        maxlength: 100,
-        value: prefill.title ?? "",
-        placeholder: "Invoice #1042",
-      }),
+      "What it's for",
+      h("input", { name: "title", required: true, maxlength: 100, value: prefill.title ?? "", placeholder: "Invoice 1042" }),
     ),
-    h(
-      "div",
-      { class: "row wrap" },
-      h(
-        "label",
-        {},
-        "Amount",
-        h("input", {
-          name: "amount",
-          type: "number",
-          min: "0.01",
-          step: "0.01",
-          required: true,
-          value: prefill.amount ?? "",
-        }),
-      ),
-      currencySelect("currency", prefill.currency ?? "USD"),
-    ),
-    h("label", { class: "check" }, h("input", { type: "checkbox", name: "reusable" }), "Reusable link"),
-    h("button", { type: "submit" }, "Create link"),
+    moneyField({ label: "Amount", amountName: "amount", currencyName: "currency", amount: prefill.amount, currency: prefill.currency ?? "USD" }),
+    usage(),
+    h("div", { class: "actions" }, create, h("span", { class: "hint" }, "Your customer pays on an Airwallex checkout page.")),
+    problem,
   );
-  const status = h("div", {});
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const submit = form.querySelector("button")!;
-    submit.setAttribute("disabled", "");
-    status.replaceChildren(h("p", { class: "muted" }, "Creating…"));
+    busy(create, "Creating…");
+    problem.replaceChildren();
     try {
       const { link } = await callTool<{ link: PaymentLinkDto }>("create_payment_link", {
         title: field(form, "title"),
         amount: Number(field(form, "amount")),
         currency: field(form, "currency"),
-        reusable: new FormData(form).get("reusable") === "on",
+        reusable: field(form, "usage") === "reusable",
       });
-      form.remove();
-      renderLink(status, link);
+      renderShare(root, link);
+      tellModel(`The user created an Airwallex sandbox payment link "${link.title}" for ${money(link.amount, link.currency)}: ${link.url}`);
     } catch (error: unknown) {
-      submit.removeAttribute("disabled");
-      status.replaceChildren(errorBox(errorMessage(error)));
+      busy(create, null);
+      problem.replaceChildren(errorBox(errorMessage(error)));
     }
   });
 
-  mount(root, header("Payment link", "Customers pay on an Airwallex checkout page"), form, status);
+  mount(root, title("New payment link"), form);
 }
 
-function qrSvg(url: string): HTMLElement {
+function qrImage(url: string): HTMLElement {
   const qr = qrcode(0, "M");
   qr.addData(url);
   qr.make();
-  return h("img", {
-    class: "qr",
-    src: qr.createDataURL(4, 2),
-    alt: "QR code for the payment link",
-  });
+  return h("img", { class: "qr", src: qr.createDataURL(4, 0), alt: "QR code for the payment link" });
 }
 
-function renderLink(container: HTMLElement, link: PaymentLinkDto): void {
-  const copy = h("button", { type: "button", class: "secondary" }, "Copy link");
+function renderShare(root: HTMLElement, link: PaymentLinkDto): void {
+  const copy = h("button", { type: "button", class: "btn" }, "Copy link");
+  const open = h("button", { type: "button", class: "btn quiet" }, "Open checkout");
+  const note = h("p", { class: "hint", role: "status" });
+
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(link.url);
       copy.textContent = "Copied";
+      setTimeout(() => (copy.textContent = "Copy link"), 2000);
     } catch {
-      copy.textContent = "Select the link to copy";
+      // Some hosts block clipboard access inside the widget frame.
+      note.textContent = "Couldn't copy here. Select the link above and copy it.";
     }
   });
-  const open = h("button", { type: "button" }, "Open checkout");
   open.addEventListener("click", () => {
-    void app.openLink({ url: link.url });
+    app.openLink({ url: link.url }).catch(() => {
+      note.textContent = "This app didn't open the link. Copy it instead.";
+    });
   });
 
-  container.replaceChildren(
+  mount(
+    root,
+    title(link.title),
     h(
-      "article",
-      { class: "card split" },
+      "div",
+      { class: "share" },
       h(
         "div",
-        { class: "stack" },
-        h("p", { class: "label" }, link.title),
-        h("p", { class: "amount" }, money(link.amount, link.currency)),
+        { class: "fields" },
+        h("p", { class: "num", style: "font-size:28px;font-weight:600;letter-spacing:-0.02em" }, money(link.amount, link.currency)),
         h("p", { class: "url" }, link.url),
-        h("p", { class: "muted small" }, link.reusable ? "Reusable" : "One-time"),
-        h("div", { class: "row start" }, copy, open),
+        h("p", { class: "hint" }, link.reusable ? "Reusable. Anyone with the link can pay." : "Can be paid once."),
       ),
-      qrSvg(link.url),
+      qrImage(link.url),
     ),
+    h("div", { class: "actions" }, copy, open),
+    note,
   );
 }

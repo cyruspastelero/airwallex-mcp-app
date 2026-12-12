@@ -1,7 +1,8 @@
 import type { BeneficiaryDto, TransferDto } from "../../server/schemas";
 import { MAX_TRANSFER_AMOUNT, TRANSFER_REASONS } from "../../shared/constants";
-import { callTool, errorMessage } from "../bridge";
-import { currencySelect, errorBox, field, h, header, money, mount } from "../dom";
+import { statusLabel } from "../../shared/format";
+import { callTool, errorMessage, tellModel } from "../bridge";
+import { busy, currencySelect, errorBox, field, h, money, moneyField, mount, outcome, title } from "../dom";
 
 interface TransferPrefill {
   beneficiary_name?: string;
@@ -10,155 +11,158 @@ interface TransferPrefill {
   reference?: string;
 }
 
-const reasonLabel = (r: string): string =>
-  r.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+interface TransferArgs {
+  [key: string]: unknown;
+  beneficiary_id: string;
+  transfer_amount: number;
+  transfer_currency: string;
+  source_currency: string;
+  transfer_method: "LOCAL" | "SWIFT";
+  reference: string;
+  reason: string;
+  request_id: string;
+}
+
+type Step = "Details" | "Review" | "Sent";
+const STEPS: Step[] = ["Details", "Review", "Sent"];
+
+function steps(current: Step): HTMLElement {
+  const at = STEPS.indexOf(current);
+  return h(
+    "ol",
+    { class: "steps", "aria-label": "Progress" },
+    ...STEPS.map((s, i) => h("li", { class: i < at ? "done" : undefined, "aria-current": i === at ? "step" : undefined }, s)),
+  );
+}
+
+const reasonLabel = (r: string): string => {
+  const words = r.replaceAll("_", " ");
+  return words[0]!.toUpperCase() + words.slice(1);
+};
+
+const methodLabel = (m: string): string => (m === "SWIFT" ? "SWIFT (international)" : "Local bank transfer");
 
 export async function renderTransfer(root: HTMLElement, prefill: TransferPrefill = {}): Promise<void> {
-  mount(root, header("Send a payout"), h("p", { class: "muted" }, "Loading beneficiaries…"));
+  mount(root, title("Send money"), h("p", { class: "hint" }, "Loading saved recipients…"));
   let beneficiaries: BeneficiaryDto[];
   try {
     ({ beneficiaries } = await callTool<{ beneficiaries: BeneficiaryDto[] }>("list_beneficiaries", {}));
   } catch (error: unknown) {
-    mount(root, header("Send a payout"), errorBox(errorMessage(error)));
+    mount(root, title("Send money"), errorBox(errorMessage(error)));
     return;
   }
   if (beneficiaries.length === 0) {
-    mount(
-      root,
-      header("Send a payout"),
-      h("p", { class: "muted" }, "No saved beneficiaries in this sandbox account yet. Add one in the Airwallex sandbox web app, then try again."),
-    );
+    mount(root, title("Send money"), h("p", { class: "hint" }, "No saved recipients in this sandbox account. Add one in the Airwallex sandbox web app, then ask again."));
     return;
   }
-  renderForm(root, beneficiaries, prefill);
-}
-
-function renderForm(root: HTMLElement, beneficiaries: BeneficiaryDto[], prefill: TransferPrefill): void {
   const wanted = prefill.beneficiary_name?.toLowerCase();
   const match = wanted ? beneficiaries.find((b) => b.name.toLowerCase().includes(wanted)) : undefined;
+  renderDetails(root, beneficiaries, {
+    beneficiary_id: match?.id ?? beneficiaries[0]!.id,
+    transfer_amount: prefill.transfer_amount ?? 0,
+    transfer_currency: prefill.transfer_currency ?? match?.currency ?? "USD",
+    source_currency: "USD",
+    transfer_method: "LOCAL",
+    reference: prefill.reference ?? "",
+    reason: "business_expenses",
+    request_id: "",
+  });
+}
 
+function renderDetails(root: HTMLElement, beneficiaries: BeneficiaryDto[], draft: TransferArgs): void {
+  const recipient = h(
+    "select",
+    { name: "beneficiary_id", required: true },
+    ...beneficiaries.map((b) =>
+      h("option", { value: b.id, selected: b.id === draft.beneficiary_id }, `${b.name} (${b.currency || "?"}, ${b.country || "?"})`),
+    ),
+  );
   const form = h(
     "form",
-    { class: "stack" },
+    { class: "fields" },
+    h("label", {}, "To", recipient),
     h(
-      "label",
-      {},
-      "Pay to",
-      h(
-        "select",
-        { name: "beneficiary_id", required: true },
-        ...beneficiaries.map((b) =>
-          h(
-            "option",
-            { value: b.id, selected: b.id === match?.id },
-            `${b.name} · ${b.currency || "?"} · ${b.country || "?"}`,
-          ),
-        ),
-      ),
+      "div",
+      { class: "pair" },
+      moneyField({ label: "They receive", amountName: "transfer_amount", currencyName: "transfer_currency", amount: draft.transfer_amount || undefined, currency: draft.transfer_currency, max: MAX_TRANSFER_AMOUNT }),
+      h("label", {}, "Pay from your", currencySelect("source_currency", draft.source_currency, "Pay from balance")),
     ),
     h(
       "div",
-      { class: "row wrap" },
-      h(
-        "label",
-        {},
-        "Amount",
-        h("input", {
-          name: "transfer_amount",
-          type: "number",
-          min: "1",
-          max: String(MAX_TRANSFER_AMOUNT),
-          step: "0.01",
-          required: true,
-          value: prefill.transfer_amount ?? "",
-        }),
-      ),
-      currencySelect("transfer_currency", prefill.transfer_currency ?? match?.currency ?? "USD", "They receive"),
-      currencySelect("source_currency", "USD", "Pay from"),
+      { class: "pair" },
+      h("label", {}, "Reference they'll see", h("input", { name: "reference", required: true, maxlength: 140, value: draft.reference, placeholder: "Invoice 1042" })),
+      h("label", {}, "Reason", h("select", { name: "reason" }, ...TRANSFER_REASONS.map((r) => h("option", { value: r, selected: r === draft.reason }, reasonLabel(r))))),
     ),
-    h(
-      "div",
-      { class: "row wrap" },
-      h("label", {}, "Reference", h("input", { name: "reference", required: true, maxlength: 140, value: prefill.reference ?? "" })),
-      h(
-        "label",
-        {},
-        "Reason",
-        h("select", { name: "reason" }, ...TRANSFER_REASONS.map((r) => h("option", { value: r }, reasonLabel(r)))),
-      ),
-    ),
-    h("button", { type: "submit" }, "Review"),
+    h("div", { class: "actions" }, h("button", { type: "submit", class: "btn" }, "Review"), h("span", { class: "hint" }, "Nothing is sent until you confirm.")),
   );
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const beneficiary = beneficiaries.find((b) => b.id === field(form, "beneficiary_id"));
-    if (!beneficiary) return;
-    renderReview(root, beneficiary, {
-      beneficiary_id: beneficiary.id,
+    const b = beneficiaries.find((x) => x.id === field(form, "beneficiary_id"));
+    if (!b) return;
+    renderReview(root, beneficiaries, b, {
+      beneficiary_id: b.id,
       transfer_amount: Number(field(form, "transfer_amount")),
       transfer_currency: field(form, "transfer_currency"),
       source_currency: field(form, "source_currency"),
-      transfer_method: beneficiary.methods.includes("LOCAL") || beneficiary.methods.length === 0 ? "LOCAL" : "SWIFT",
+      transfer_method: b.methods.includes("LOCAL") || b.methods.length === 0 ? "LOCAL" : "SWIFT",
       reference: field(form, "reference"),
       reason: field(form, "reason"),
+      // Made once per review: a second click on Send replays, never pays twice.
       request_id: crypto.randomUUID(),
-    }, () => renderForm(root, beneficiaries, prefill));
+    });
   });
 
-  mount(root, header("Send a payout", "Nothing is sent until you confirm"), form);
+  mount(root, title("Send money"), steps("Details"), form);
 }
 
-interface TransferArgs {
-  [key: string]: unknown;
-  transfer_amount: number;
-  transfer_currency: string;
-  source_currency: string;
-  transfer_method: string;
-  reference: string;
+function receipt(b: BeneficiaryDto, args: TransferArgs): HTMLElement {
+  const line = (term: string, value: string): HTMLElement[] => [h("dt", {}, term), h("dd", { class: "num" }, value)];
+  return h(
+    "dl",
+    { class: "ledger", style: "display:grid;grid-template-columns:auto 1fr;gap:0" },
+    ...[
+      line("To", `${b.name}`),
+      line("They receive", money(args.transfer_amount, args.transfer_currency)),
+      line("Paid from", `${args.source_currency} balance`),
+      line("Method", methodLabel(args.transfer_method)),
+      line("Reference", args.reference),
+      line("Reason", reasonLabel(args.reason)),
+    ].flat().map((el) => {
+      el.setAttribute("style", "padding:10px 0;border-bottom:1px solid var(--rule);margin:0");
+      return el;
+    }),
+  );
 }
 
-function renderReview(root: HTMLElement, beneficiary: BeneficiaryDto, args: TransferArgs, back: () => void): void {
-  const send = h("button", { type: "button", class: "danger" }, "Send (sandbox)");
-  const edit = h("button", { type: "button", class: "secondary" }, "Edit");
-  const status = h("div", {});
-  edit.addEventListener("click", back);
+function renderReview(root: HTMLElement, beneficiaries: BeneficiaryDto[], b: BeneficiaryDto, args: TransferArgs): void {
+  const amount = money(args.transfer_amount, args.transfer_currency);
+  const send = h("button", { type: "button", class: "btn stop" }, `Send ${amount}`);
+  const back = h("button", { type: "button", class: "btn quiet" }, "Edit");
+  const problem = h("div", {});
+  back.addEventListener("click", () => renderDetails(root, beneficiaries, args));
 
   send.addEventListener("click", async () => {
-    send.setAttribute("disabled", "");
-    edit.setAttribute("disabled", "");
-    send.textContent = "Sending…";
+    busy(send, "Sending…");
+    back.disabled = true;
+    problem.replaceChildren();
     try {
       const { transfer } = await callTool<{ transfer: TransferDto }>("create_transfer", args);
-      send.remove();
-      edit.remove();
-      status.replaceChildren(
-        h(
-          "div",
-          { class: "success" },
-          h("p", {}, `Sent. Status: ${transfer.status}`),
-          h("p", { class: "muted small" }, `You pay ${money(transfer.source_amount, transfer.source_currency)} · Reference ${transfer.short_reference_id}`),
-        ),
+      const paid = money(transfer.source_amount, transfer.source_currency);
+      mount(
+        root,
+        title("Send money"),
+        steps("Sent"),
+        receipt(b, args),
+        outcome(`${statusLabel(transfer.status)}: ${amount} to ${b.name}`, `You pay ${paid}. Reference ${transfer.short_reference_id}`),
       );
+      tellModel(`The user sent ${amount} to ${b.name} in the Airwallex sandbox (paid ${paid}). Status ${transfer.status}, reference ${transfer.short_reference_id}.`);
     } catch (error: unknown) {
-      send.removeAttribute("disabled");
-      edit.removeAttribute("disabled");
-      send.textContent = "Send (sandbox)";
-      status.replaceChildren(errorBox(errorMessage(error)));
+      busy(send, null);
+      back.disabled = false;
+      problem.replaceChildren(errorBox(errorMessage(error)));
     }
   });
 
-  mount(
-    root,
-    header("Review payout"),
-    h(
-      "article",
-      { class: "card stack" },
-      h("p", { class: "label" }, beneficiary.name),
-      h("p", { class: "amount" }, money(args.transfer_amount, args.transfer_currency)),
-      h("p", { class: "muted small" }, `From your ${args.source_currency} balance · ${args.transfer_method} · Ref "${args.reference}"`),
-      h("div", { class: "row" }, edit, send),
-      status,
-    ),
-  );
+  mount(root, title("Send money"), steps("Review"), receipt(b, args), h("div", { class: "actions" }, send, back), problem);
 }

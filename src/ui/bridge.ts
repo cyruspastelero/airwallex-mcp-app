@@ -31,6 +31,16 @@ export async function callTool<T>(name: string, args: Record<string, unknown>): 
   return res.structuredContent as T;
 }
 
+/**
+ * Tell the model what the person just did in the widget, so its next reply
+ * doesn't still say "the form is ready". Quiet: it doesn't post a message.
+ */
+export function tellModel(text: string): void {
+  app.updateModelContext({ content: [{ type: "text", text }] }).catch((error: unknown) => {
+    console.error(JSON.stringify({ level: "warn", operation: "updateModelContext", message: errorMessage(error) }));
+  });
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
 }
