@@ -1,0 +1,36 @@
+import {
+  App,
+  applyDocumentTheme,
+  applyHostFonts,
+  applyHostStyleVariables,
+} from "@modelcontextprotocol/ext-apps";
+
+export const app = new App({ name: "Airwallex sandbox widgets", version: "0.1.0" });
+
+type HostContext = NonNullable<ReturnType<App["getHostContext"]>>;
+
+export function applyHostContext(ctx: Partial<HostContext> | undefined): void {
+  if (!ctx) return;
+  if (ctx.theme) applyDocumentTheme(ctx.theme);
+  if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
+}
+
+/**
+ * Call one of this server's tools from the widget.
+ *
+ * Returns the tool's structuredContent, or throws with the server's own
+ * message (which names the operation that failed).
+ */
+export async function callTool<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const res = await app.callServerTool({ name, arguments: args });
+  const text = res.content?.find((c) => c.type === "text");
+  const message = text && "text" in text ? String(text.text) : `${name} failed`;
+  if (res.isError) throw new Error(message);
+  if (!res.structuredContent) throw new Error(`${name} returned no data`);
+  return res.structuredContent as T;
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong";
+}

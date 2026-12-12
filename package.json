@@ -1,0 +1,32 @@
+{
+  "name": "airwallex-mcp-app",
+  "version": "1.0.0",
+  "description": "MCP Apps PoC: Airwallex sandbox widgets in Claude and ChatGPT",
+  "scripts": {
+    "build:ui": "vite build",
+    "dev": "npm run build:ui && wrangler dev --port 8787",
+    "deploy": "npm run build:ui && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.ui.json",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "author": "Cyrus David Pastelero",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/core": "^2.5.0",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "qrcode-generator": "^2.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "private": true
+}

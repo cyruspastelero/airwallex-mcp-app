@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "airwallex-mcp-app",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // The widget is built by Vite into one HTML file and bundled as a string.
+  // Run `npm run build:ui` first; `npm run deploy` does both.
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
+  // Secrets (wrangler secret put): AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY, MCP_PATH_SECRET.
+  // There is no base URL setting: the client is hardcoded to the Airwallex sandbox.
+}
