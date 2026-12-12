@@ -63,7 +63,11 @@ await rpc("initialize", {
 
 const { tools } = await rpc("tools/list");
 const names = tools.map((t) => t.name).sort();
-check("24 tools registered", names.length === 24, names.join(", "));
+check("65 tools registered", names.length === 65, names.join(", "));
+const modelVisible = tools
+  .filter((t) => !t._meta?.ui?.visibility?.every((v) => v === "app"))
+  .map((t) => t.name);
+check("16 tools visible to the model", modelVisible.length === 16, modelVisible.join(", "));
 const appOnly = tools.filter(
   (t) => t._meta?.ui?.visibility?.includes("app") && !t._meta.ui.visibility.includes("model"),
 );

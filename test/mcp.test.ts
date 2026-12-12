@@ -39,6 +39,33 @@ describe("MCP server", () => {
     for (const tool of modelVisible) expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
   });
 
+  it("shows_the_model_only_the_widget_openers", async () => {
+    // A new tool is button-only unless it is added here on purpose. Every name here must be read-only.
+    const allowed = [
+      "show_balances",
+      "show_fx_quote",
+      "show_payment_link_form",
+      "show_transfer_form",
+      "review_invoice_payment",
+      "track_transfer",
+      "show_virtual_card",
+      "show_cash_flow",
+      "review_bulk_payouts",
+      "show_invoice_builder",
+      "show_invoices",
+      "show_plans",
+      "show_payments",
+      "show_add_payee",
+      "show_receiving_accounts",
+      "show_spend",
+    ];
+    const { tools } = (await rpc("tools/list")) as { tools: ToolInfo[] };
+    const modelVisible = tools
+      .filter((t) => !t._meta?.ui?.visibility?.every((v) => v === "app"))
+      .map((t) => t.name);
+    expect(modelVisible.sort()).toEqual([...allowed].sort());
+  });
+
   it("keeps_every_write_tool_app_only", async () => {
     const { tools } = (await rpc("tools/list")) as { tools: ToolInfo[] };
     const writes = ["create_fx_quote", "create_conversion", "create_payment_link", "create_transfer"];
